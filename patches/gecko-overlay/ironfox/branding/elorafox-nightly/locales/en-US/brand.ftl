@@ -1,0 +1,6 @@
+-brand-full-name = EloraFox Nightly
+-brand-product-name = EloraFox Nightly
+-brand-short-name = EloraFox Nightly
+-brand-shortcut-name = EloraFox Nightly
+-brand-shorter-name = EloraFox Nightly
+-vendor-short-name = EloraFox

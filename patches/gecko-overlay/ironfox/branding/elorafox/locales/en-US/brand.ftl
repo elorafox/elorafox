@@ -1,0 +1,6 @@
+-brand-full-name = EloraFox
+-brand-product-name = EloraFox
+-brand-short-name = EloraFox
+-brand-shortcut-name = EloraFox
+-brand-shorter-name = EloraFox
+-vendor-short-name = EloraFox

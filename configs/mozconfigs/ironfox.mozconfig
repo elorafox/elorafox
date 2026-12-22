@@ -87,10 +87,11 @@ fi
 . "${IRONFOX_MOZCONFIGS}/core.mozconfig" || return 1
 
 # Branding
+## ELORAFOX: use EloraFox branding instead of IronFox's
 if [[ "${IRONFOX_RELEASE}" == 1 ]]; then
-  . "${IRONFOX_MOZCONFIGS}/branding/ironfox.mozconfig" || return 1
+  . "${IRONFOX_MOZCONFIGS}/branding/elorafox.mozconfig" || return 1
 else
-  . "${IRONFOX_MOZCONFIGS}/branding/ironfox-${IRONFOX_CHANNEL}.mozconfig" || return 1
+  . "${IRONFOX_MOZCONFIGS}/branding/elorafox-${IRONFOX_CHANNEL}.mozconfig" || return 1
 fi
 
 # The only time Mach should build native code is if we're building Gecko (as a non-Bundle)

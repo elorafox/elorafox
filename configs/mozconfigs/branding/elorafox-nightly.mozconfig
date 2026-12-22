@@ -1,0 +1,14 @@
+# shellcheck shell=bash
+# ELORAFOX: EloraFox Nightly
+
+set -euo pipefail
+
+. "${IRONFOX_MOZCONFIGS}/branding/elorafox-common.mozconfig" || return 1
+
+ac_add_options --disable-ironfox-release
+ac_add_options --with-app-basename='EloraFox Nightly'
+ac_add_options --with-app-name='elorafox-nightly'
+ac_add_options --with-branding='ironfox/branding/elorafox-nightly'
+export MOZ_APP_BASENAME='EloraFox Nightly'
+export MOZ_APP_NAME='elorafox-nightly'
+export MOZ_APP_REMOTINGNAME='elorafox-nightly'

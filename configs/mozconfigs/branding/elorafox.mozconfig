@@ -1,0 +1,14 @@
+# shellcheck shell=bash
+# ELORAFOX: EloraFox
+
+set -euo pipefail
+
+. "${IRONFOX_MOZCONFIGS}/branding/elorafox-common.mozconfig" || return 1
+
+ac_add_options --enable-ironfox-release
+ac_add_options --with-app-basename='EloraFox'
+ac_add_options --with-app-name='elorafox'
+ac_add_options --with-branding='ironfox/branding/elorafox'
+export MOZ_APP_BASENAME='EloraFox'
+export MOZ_APP_NAME='elorafox'
+export MOZ_APP_REMOTINGNAME='elorafox'

@@ -492,9 +492,10 @@ if [[ "${IRONFOX_RELEASE}" != 1 ]] && [[ "${IRONFOX_RELEASE}" != 0 ]]; then
 fi
 
 verify_env "${IRONFOX_NAME}" 'IRONFOX_NAME' || return 1
-if [[ "${IRONFOX_NAME}" != 'IronFox' ]] && [[ "${IRONFOX_NAME}" != 'IronFox Nightly' ]]; then
+# ELORAFOX: accept the EloraFox names
+if [[ "${IRONFOX_NAME}" != 'EloraFox' ]] && [[ "${IRONFOX_NAME}" != 'EloraFox Nightly' ]]; then
   echo_red_text "ERROR: IRONFOX_NAME (${IRONFOX_NAME}) is invalid!"
-  echo "Please ensure that IRONFOX_NAME is set to 'IronFox' or 'IronFox Nightly'."
+  echo "Please ensure that IRONFOX_NAME is set to 'EloraFox' or 'EloraFox Nightly'."
   echo_red_text 'Aborting...'
   return 1
 fi
@@ -978,18 +979,19 @@ function prep_fenix() {
   "${IRONFOX_CP}" -rf "${IRONFOX_TEMP}/fenix/app/src/main/res/" "${IRONFOX_FENIX}/app/src/main/res/" || return 1
 
   # Set-up the app ID, version name and version code
+  ## ELORAFOX: app.elorafox.browser (release) / app.elorafox.browser.nightly
   if [[ "${IRONFOX_RELEASE}" == 1 ]]; then
-    local -r fenix_app_id_suffix='ironfox'
+    local -r fenix_app_id_suffix='browser'
   else
-    local -r fenix_app_id_suffix='ironfox.nightly'
+    local -r fenix_app_id_suffix='browser.nightly'
   fi
-  local -r fenix_app_id="org.ironfoxoss.${fenix_app_id_suffix}"
+  local -r fenix_app_id="app.elorafox.${fenix_app_id_suffix}"
 
   # shellcheck disable=SC2140
   "${IRONFOX_SED}" -i \
-    -e 's|applicationId "org.mozilla"|applicationId "org.ironfoxoss"|g' \
+    -e 's|applicationId "org.mozilla"|applicationId "app.elorafox"|g' \
     -e "s|applicationIdSuffix \"".firefox\""|applicationIdSuffix \"".${fenix_app_id_suffix}\""|g" \
-    -e 's|"sharedUserId": "org.mozilla.firefox.sharedID"|"sharedUserId": "org.ironfoxoss.ironfox.sharedID"|g' \
+    -e 's|"sharedUserId": "org.mozilla.firefox.sharedID"|"sharedUserId": "app.elorafox.browser.sharedID"|g' \
     -e "s/Config.releaseVersionName(project)/'${IRONFOX_IF_VERSION}'/" \
     "${IRONFOX_FENIX}/app/build.gradle" || return 1
 
