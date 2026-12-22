@@ -51,7 +51,7 @@ import org.mozilla.fenix.ext.hideToolbar
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.theme.FirefoxTheme
 
-/** ELORAFOX: Settings > Privacy & Security. Advanced mode adds IronFox's own settings, grouped. */
+/** ELORAFOX: Settings > Privacy & Security. IronFox's own settings are in Advanced mode. */
 class EloraPrivacyFragment : Fragment() {
 
     override fun onResume() {
@@ -71,7 +71,6 @@ class EloraPrivacyFragment : Fragment() {
     private fun Screen() {
         val settings = requireComponents.settings
         val palette = eloraPalette()
-        var isAdvanced by remember { mutableStateOf(settings.eloraAdvancedMode) }
         var level by remember { mutableStateOf(EloraProtectionLevel.current(requireContext())) }
         var needsRestart by remember { mutableStateOf(false) }
 
@@ -113,24 +112,19 @@ class EloraPrivacyFragment : Fragment() {
             EloraSectionTitle(stringResource(R.string.elora_privacy_data), palette.accent)
             DataCard(palette)
 
-            if (isAdvanced) {
-                EloraSectionTitle(stringResource(R.string.elora_privacy_finer), MaterialTheme.colorScheme.tertiary)
-                FinerCard(palette)
-            } else {
-                TextButton(
-                    onClick = {
-                        settings.eloraAdvancedMode = true
-                        isAdvanced = true
-                    },
-                    modifier = Modifier.padding(start = 12.dp, top = 12.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.elora_privacy_go_advanced),
-                        color = palette.accent,
-                        fontSize = 13.5.sp,
-                        style = FirefoxTheme.typography.button,
-                    )
-                }
+            TextButton(
+                onClick = {
+                    settings.eloraAdvancedMode = true
+                    requireActivity().onBackPressedDispatcher.onBackPressed()
+                },
+                modifier = Modifier.padding(start = 12.dp, top = 12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.elora_privacy_go_advanced),
+                    color = palette.accent,
+                    fontSize = 13.5.sp,
+                    style = FirefoxTheme.typography.button,
+                )
             }
         }
 
@@ -180,25 +174,6 @@ class EloraPrivacyFragment : Fragment() {
                 palette = palette,
                 onClick = { open(R.id.settingsFragment, EloraSettingsSection.Privacy.id) },
             )
-        }
-    }
-
-    @Composable
-    private fun FinerCard(palette: EloraPalette) {
-        EloraCard {
-            listOf(
-                    EloraAdvancedSection.JavaScript to R.string.elora_advanced_javascript_summary,
-                    EloraAdvancedSection.Fingerprinting to R.string.elora_advanced_fingerprinting_summary,
-                    EloraAdvancedSection.BrowserSecurity to R.string.elora_advanced_security_summary,
-                )
-                .forEach { (section, summary) ->
-                    EloraLinkRow(
-                        title = stringResource(section.title),
-                        summary = stringResource(summary),
-                        palette = palette,
-                        onClick = { open(R.id.ironFoxSettingsFragment, section.id) },
-                    )
-                }
         }
     }
 

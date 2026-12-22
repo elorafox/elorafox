@@ -21,9 +21,9 @@
     <string name="elora_settings_privacy_level">Protection level: %1$s</string>
     <string name="elora_settings_everyday">Everyday</string>
     <string name="elora_settings_network">Network</string>
-    <string name="elora_settings_network_summary">DNS over HTTPS, IPv6, and WebRTC</string>
-    <string name="elora_settings_sites">Site permissions</string>
-    <string name="elora_settings_sites_summary">Location, autoplay, camera, and notifications</string>
+    <string name="elora_settings_network_summary">WebRTC, IPv6, VPN, and push messages</string>
+    <string name="elora_settings_sites">Location and autoplay</string>
+    <string name="elora_settings_sites_summary">How sites find your location and play media</string>
     <string name="elora_settings_data">Data &amp; services</string>
     <string name="elora_settings_data_summary">History, cache, sync, and translations</string>
     <string name="elora_settings_developer">Developer</string>
@@ -34,7 +34,7 @@
     <string name="elora_mode_basic">Basic</string>
     <string name="elora_mode_advanced">Advanced</string>
     <string name="elora_mode_basic_summary">Basic shows what most people need. Your protection stays the same.</string>
-    <string name="elora_mode_advanced_summary">Advanced shows every setting. Switching back to Basic keeps your changes.</string>
+    <string name="elora_mode_advanced_summary">Extra controls for experienced users. Your changes stay when you switch back to Basic.</string>
 
     <!-- Protection levels -->
     <string name="elora_level_default">Default</string>
@@ -63,7 +63,6 @@
     <string name="elora_privacy_data">Your data</string>
     <string name="elora_privacy_more">More privacy settings</string>
     <string name="elora_privacy_more_summary">Tracking protection, HTTPS-only, and notifications</string>
-    <string name="elora_privacy_finer">Finer control</string>
     <string name="elora_privacy_go_advanced">Need finer control? Switch to Advanced mode</string>
     <string name="elora_advanced_javascript">JavaScript and graphics</string>
     <string name="elora_advanced_javascript_summary">JIT, WebAssembly, WebGL, and SVG</string>

@@ -837,7 +837,6 @@ class IronFoxSettingsFragment : PreferenceFragmentCompat() {
     setupAutoplayBlockingPolicy()
     setupCrossOriginRefererPolicy()
     setupWebsiteAppearance()
-    eloraSection?.addLinks(this) // ELORAFOX
   }
 
   // ELORAFOX: rounded cards and a header like EloraFox's other settings pages

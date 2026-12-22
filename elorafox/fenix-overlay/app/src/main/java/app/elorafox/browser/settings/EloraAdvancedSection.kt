@@ -4,9 +4,7 @@
 
 package app.elorafox.browser.settings
 
-import androidx.annotation.IdRes
 import androidx.annotation.StringRes
-import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
@@ -19,13 +17,11 @@ import org.mozilla.fenix.R
  * @property id The value of the [EloraSettingsSection.ARGUMENT] argument.
  * @property title The title of the page.
  * @property shown The settings on the page. Everything else is hidden.
- * @property links Rows on top that open related Firefox pages: their title and page.
  */
 enum class EloraAdvancedSection(
     val id: String,
     @StringRes val title: Int,
     private val shown: List<Int>,
-    private val links: List<Pair<Int, Int>> = emptyList(),
 ) {
     JavaScript(
         "javascript",
@@ -79,10 +75,6 @@ enum class EloraAdvancedSection(
             R.string.pref_key_use_unifiedpush,
             R.string.pref_key_enable_unifiedpush,
         ),
-        listOf(
-            R.string.preference_doh_title to R.id.dohSettingsFragment,
-            R.string.preferences_https_only_title to R.id.httpsOnlyFragment,
-        ),
     ),
     SitePermissions(
         "sites",
@@ -95,7 +87,6 @@ enum class EloraAdvancedSection(
             R.string.pref_key_autoplay_policy_transient,
             R.string.pref_key_autoplay_policy_click_to_play,
         ),
-        listOf(R.string.preferences_site_settings to R.id.sitePermissionsFragment),
     ),
     Data(
         "data",
@@ -107,29 +98,7 @@ enum class EloraAdvancedSection(
             R.string.pref_key_ironfox_fxa_enabled,
             R.string.pref_key_translations_enabled,
         ),
-        listOf(
-            R.string.preferences_delete_browsing_data to R.id.deleteBrowsingDataFragment,
-            R.string.preferences_delete_browsing_data_on_quit to R.id.deleteBrowsingDataOnQuitFragment,
-        ),
     );
-
-    /** Adds the links. Call it once, after the settings were loaded. */
-    fun addLinks(fragment: PreferenceFragmentCompat) {
-        links.forEachIndexed { index, (title, destination) ->
-            fragment.preferenceScreen.addPreference(
-                Preference(fragment.requireContext()).apply {
-                    setTitle(title)
-                    isIconSpaceReserved = false
-                    isPersistent = false
-                    order = index - links.size // above everything else
-                    setOnPreferenceClickListener {
-                        fragment.open(destination)
-                        true
-                    }
-                }
-            )
-        }
-    }
 
     /** Hides the settings that belong to another section, and the category titles left with nothing below them. */
     fun applyTo(fragment: PreferenceFragmentCompat) {
@@ -141,11 +110,6 @@ enum class EloraAdvancedSection(
     }
 
     private fun PreferenceGroup.rows(): List<Preference> = List(preferenceCount) { getPreference(it) }
-
-    private fun PreferenceFragmentCompat.open(@IdRes destination: Int) {
-        val navController = findNavController()
-        if (navController.currentDestination?.id == R.id.ironFoxSettingsFragment) navController.navigate(destination)
-    }
 
     companion object {
         fun find(id: String?) = entries.find { it.id == id }

@@ -54,7 +54,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
  * ELORAFOX: the main settings screen. Every row opens a page with the settings of that kind. Basic mode shows what most
- * people need; Advanced mode adds the pages with IronFox's own settings.
+ * people need; Advanced mode shows the pages with IronFox's own settings instead.
  */
 class EloraSettingsFragment : Fragment() {
 
@@ -82,7 +82,7 @@ class EloraSettingsFragment : Fragment() {
         }
 }
 
-/** The rows of the main settings screen, from top to bottom. */
+/** The rows of the main settings screen, from top to bottom. Each one is in Basic or in Advanced mode, never in both. */
 internal enum class EloraSettingsItem(
     @StringRes val title: Int,
     @StringRes val summary: Int,
@@ -115,6 +115,30 @@ internal enum class EloraSettingsItem(
         R.string.elora_settings_privacy_summary,
         iconsR.drawable.mozac_ic_shield_24,
         R.id.eloraPrivacyFragment,
+    ),
+    JavaScript(
+        R.string.elora_advanced_javascript,
+        R.string.elora_advanced_javascript_summary,
+        R.drawable.elora_ic_code_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.JavaScript.id,
+        isAdvanced = true,
+    ),
+    Fingerprinting(
+        R.string.elora_advanced_fingerprinting,
+        R.string.elora_advanced_fingerprinting_summary,
+        iconsR.drawable.mozac_ic_fingerprinter_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.Fingerprinting.id,
+        isAdvanced = true,
+    ),
+    BrowserSecurity(
+        R.string.elora_advanced_security,
+        R.string.elora_advanced_security_summary,
+        iconsR.drawable.mozac_ic_lock_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.BrowserSecurity.id,
+        isAdvanced = true,
     ),
     Network(
         R.string.elora_settings_network,
@@ -193,34 +217,18 @@ internal fun EloraSettingsScreen(
             style = FirefoxTheme.typography.body2,
         )
 
-        val privacySummary = stringResource(R.string.elora_settings_privacy_level, protection)
-        if (isAdvanced) {
-            val (advanced, everyday) =
-                EloraSettingsItem.entries.partition { it.isAdvanced || it == EloraSettingsItem.Privacy }
-            EloraSectionTitle(stringResource(R.string.elora_settings_everyday), palette.accent)
-            Rows(everyday - EloraSettingsItem.About, palette, palette.iconCircle, palette.accent, privacySummary, onOpen)
-            EloraSectionTitle(stringResource(R.string.elora_mode_advanced), scheme.tertiary)
-            Rows(advanced, palette, scheme.tertiaryContainer, scheme.onTertiaryContainer, privacySummary, onOpen)
-            HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = palette.divider)
-            Rows(
-                listOf(EloraSettingsItem.About),
-                palette,
-                palette.iconCircle,
-                palette.accent,
-                privacySummary,
-                onOpen,
-            )
-        } else {
-            EloraSectionTitle(stringResource(R.string.settings_title), palette.accent)
-            Rows(
-                EloraSettingsItem.entries.filterNot { it.isAdvanced },
-                palette,
-                palette.iconCircle,
-                palette.accent,
-                privacySummary,
-                onOpen,
-            )
-        }
+        EloraSectionTitle(
+            stringResource(if (isAdvanced) R.string.elora_mode_advanced else R.string.settings_title),
+            if (isAdvanced) scheme.tertiary else palette.accent,
+        )
+        Rows(
+            items = EloraSettingsItem.entries.filter { it.isAdvanced == isAdvanced },
+            palette = palette,
+            circle = if (isAdvanced) scheme.tertiaryContainer else palette.iconCircle,
+            tint = if (isAdvanced) scheme.onTertiaryContainer else palette.accent,
+            privacySummary = stringResource(R.string.elora_settings_privacy_level, protection),
+            onOpen = onOpen,
+        )
     }
 }
 
