@@ -785,6 +785,9 @@ function prepare_fenix() {
   # Apply UnifiedPush-AC overlay (for Fenix)
   apply_overlay "${IRONFOX_UP_AC}/fenix-overlay/" || return 1
 
+  # ELORAFOX: apply EloraFox's Fenix overlay last, so its files replace IronFox's
+  apply_overlay "${IRONFOX_ROOT}/elorafox/fenix-overlay/" || return 1
+
   ## The following are for the build script, so that it can update the environment variables if needed
   ### (ex. if the user changes them)
   if [[ -f "${IRONFOX_TEMP}/fenix/app/build.gradle" ]]; then
