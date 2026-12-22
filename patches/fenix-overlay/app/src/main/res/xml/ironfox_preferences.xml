@@ -244,8 +244,9 @@
       app:iconSpaceReserved="false" />
 
     <!-- Whether we should enable JavaScript Just-in-time Compilation (JIT) -->
+    <!-- ELORAFOX: JIT on by default -->
     <androidx.preference.SwitchPreference
-      android:defaultValue="false"
+      android:defaultValue="true"
       android:dependency="@string/pref_key_javascript_enabled"
       android:key="@string/pref_key_jit_enabled"
       android:summary="@string/preference_jit_enabled_summary"

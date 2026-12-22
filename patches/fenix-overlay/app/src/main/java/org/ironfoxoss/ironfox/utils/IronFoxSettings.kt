@@ -191,7 +191,7 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var javascriptJitEnabled by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_jit_enabled),
-      default = false,
+      default = true, // ELORAFOX: JIT on by default
     )
 
   var javascriptJitTrustedPrincipalsEnabled by

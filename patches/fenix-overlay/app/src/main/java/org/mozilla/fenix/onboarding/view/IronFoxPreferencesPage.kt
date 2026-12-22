@@ -86,7 +86,7 @@ private sealed interface IfPreferencesContentState {
 }
 
 private data class IfPreferencesSwitchStates(
-  val jitEnabled: Boolean = false,
+  val jitEnabled: Boolean = true, // ELORAFOX: JIT on by default
   val safeBrowsingEnabled: Boolean = true,
   val spoofEnglish: Boolean = true,
   val installUBlock: Boolean = true,
