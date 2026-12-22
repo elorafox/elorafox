@@ -1,0 +1,5 @@
+"""ELORAFOX: folders used by the edit lists, relative to <gecko>/mobile/android."""
+FENIX = "fenix/app/src/main/java/org/mozilla/fenix/"
+FENIX_RES = "fenix/app/src/main/res/"
+IRONFOX = "fenix/app/src/main/java/org/ironfoxoss/ironfox/"
+COMPOSE_TOOLBAR = "android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/"

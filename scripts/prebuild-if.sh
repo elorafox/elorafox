@@ -796,8 +796,8 @@ function prepare_fenix() {
   # ELORAFOX: EloraFox's colors, font and corners (also before the res/ backup)
   elorafox_apply_theme || return 1
 
-  # ELORAFOX: toolbar buttons and their switches (also before the res/ backup)
-  elorafox_apply_toolbar || return 1
+  # ELORAFOX: toolbar, homepage and preset protections (also before the res/ backup)
+  elorafox_apply_edits || return 1
 
   ## The following are for the build script, so that it can update the environment variables if needed
   ### (ex. if the user changes them)

@@ -1,21 +1,11 @@
-#!/usr/bin/env python3
 """ELORAFOX: put Home, Back, Forward and Reload on the phone toolbar.
-
-Usage: apply_toolbar.py <gecko>/mobile/android
 
 Firefox only shows Back, Forward and Reload on screens wider than 600dp. This
 shows them on phones too, adds Home, and adds a switch for each of them under
 Settings > Customize. The switches' text and keys are in the Fenix overlay
 (res/values/elorafox_toolbar.xml).
-
-Each edit looks for an exact piece of Firefox's code. If one is gone, nothing
-is written and the script stops with an error. Running it twice is harmless.
 """
-import sys
-from pathlib import Path
-
-FENIX = "fenix/app/src/main/java/org/mozilla/fenix/"
-COMPOSE = "android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/"
+from paths import COMPOSE_TOOLBAR as COMPOSE, FENIX
 
 EDITS = {
     # --- The buttons on web pages ---
@@ -60,15 +50,59 @@ EDITS = {
                     }
 """),
     ],
-    # --- The buttons on the homepage (only useful when it is part of a tab's history) ---
+    # --- The buttons on the homepage (Back and Forward need it to be a tab: see homepage.py) ---
     FENIX + "home/toolbar/BrowserToolbarMiddleware.kt": [
+        ("""    data class PrivateModeClicked(override val source: Source) : DisplayActions()
+""", """    data class PrivateModeClicked(override val source: Source) : DisplayActions()
+
+    data class EloraHomeClicked(override val source: Source) : DisplayActions() // ELORAFOX
+"""),
+        ("""            is OriginClicked -> {
+                Events.searchBarTapped.record(Events.SearchBarTappedExtra("HOME"))
+""", """            is DisplayActions.EloraHomeClicked -> { // ELORAFOX: open the custom homepage, if there is one
+                val url = settings.eloraHomepageUrl
+                if (url.isNotBlank()) {
+                    fenixBrowserUseCases.loadUrlOrSearch(
+                        searchTermOrURL = url,
+                        newTab = !settings.enableHomepageAsNewTab || browserStore.state.selectedTab == null,
+                        private = browsingModeManager.mode == Private,
+                    )
+                    navController.navigate(R.id.browserFragment)
+                }
+                next(action)
+            }
+
+            is OriginClicked -> {
+                Events.searchBarTapped.record(Events.SearchBarTappedExtra("HOME"))
+"""),
+        ("""        Forward,
+        FakeSummarize,
+    }
+""", """        Forward,
+        FakeSummarize,
+        EloraHome, // ELORAFOX
+    }
+"""),
+        ("""            HomeToolbarAction.Forward -> createForwardActionButtonRes(source)
+        }
+""", """            HomeToolbarAction.Forward -> createForwardActionButtonRes(source)
+
+            HomeToolbarAction.EloraHome -> // ELORAFOX
+                ActionButtonRes(
+                    drawableResId = iconsR.drawable.mozac_ic_home_24,
+                    contentDescription = R.string.browser_menu_homepage,
+                    onClick = DisplayActions.EloraHomeClicked(source),
+                )
+        }
+"""),
         ("""                HomeToolbarActionConfig(HomeToolbarAction.Back) {
                     isWideScreen() && settings.enableHomepageAsNewTab
                 },
                 HomeToolbarActionConfig(HomeToolbarAction.Forward) {
                     isWideScreen() && settings.enableHomepageAsNewTab
                 },
-""", """                HomeToolbarActionConfig(HomeToolbarAction.Back) {
+""", """                HomeToolbarActionConfig(HomeToolbarAction.EloraHome) { settings.eloraToolbarHome }, // ELORAFOX
+                HomeToolbarActionConfig(HomeToolbarAction.Back) {
                     settings.eloraToolbarBack && settings.enableHomepageAsNewTab // ELORAFOX
                 },
                 HomeToolbarActionConfig(HomeToolbarAction.Forward) {
@@ -264,29 +298,3 @@ import androidx.compose.ui.unit.Dp
 """),
     ],
 }
-
-
-def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    android = Path(sys.argv[1])
-    results = {}
-    for name, edits in EDITS.items():
-        path = android / name
-        text = path.read_text(encoding="utf-8")
-        for old, new in edits:
-            if text.count(new) == 1:
-                continue  # already applied
-            if text.count(old) != 1:
-                sys.exit(f"ERROR: apply_toolbar.py: expected 1 match in {path.name}, "
-                         f"found {text.count(old)}, for:\n{old}")
-            text = text.replace(old, new)
-        results[path] = text
-    for path, text in results.items():
-        if text != path.read_text(encoding="utf-8"):
-            path.write_text(text, encoding="utf-8")
-            print(f"Toolbar: changed {path.name}")
-
-
-if __name__ == "__main__":
-    main()

@@ -257,7 +257,7 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var safeBrowsingEnabled by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_safe_browsing_enabled),
-      default = true,
+      default = false, // ELORAFOX: uBlock Origin's lists do this job
     )
 
   var shownDohMigrationMessage by
@@ -269,7 +269,7 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var spoofEnglish by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_spoof_english),
-      default = true,
+      default = false, // ELORAFOX: keep websites in the user's language
     )
 
   var spoofTimezone by

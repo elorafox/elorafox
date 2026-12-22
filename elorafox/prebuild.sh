@@ -21,8 +21,8 @@ function elorafox_apply_theme() {
   "${IRONFOX_PYTHON}" "${IRONFOX_ROOT}/elorafox/theme/apply_theme.py" "${IRONFOX_GECKO}/mobile/android" || return 1
 }
 
-# Show Home, Back, Forward and Reload on the phone toolbar (see elorafox/toolbar/apply_toolbar.py).
-function elorafox_apply_toolbar() {
+# Apply EloraFox's edits to the app: toolbar, homepage and preset protections (see elorafox/edits/).
+function elorafox_apply_edits() {
   verify_exec "${IRONFOX_PYTHON}" 'IRONFOX_PYTHON' || return 1
-  "${IRONFOX_PYTHON}" "${IRONFOX_ROOT}/elorafox/toolbar/apply_toolbar.py" "${IRONFOX_GECKO}/mobile/android" || return 1
+  "${IRONFOX_PYTHON}" "${IRONFOX_ROOT}/elorafox/edits/apply.py" "${IRONFOX_GECKO}/mobile/android" || return 1
 }

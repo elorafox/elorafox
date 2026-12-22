@@ -16,8 +16,8 @@ To list every edit to IronFox's files: `git grep -n ELORAFOX -- ':!elorafox'`
 | `elorafox/fenix-overlay/` | Android app files that replace IronFox's (launcher icons, wordmarks, splash). Copied in after IronFox's overlay during prebuild. |
 | `elorafox/theme/apply_theme.py` | EloraFox's colors (dark, light, private, pure black), Poppins and corner sizes. Change the palette at the top; prebuild writes it into the Firefox source. |
 | `elorafox/theme/fonts/` | Poppins, under the SIL Open Font License (`OFL.txt`). |
-| `elorafox/toolbar/apply_toolbar.py` | Puts Home, Back, Forward and Reload on the phone toolbar, with a switch for each in Settings > Customize. |
-| `elorafox/prebuild.sh` | EloraFox prebuild steps (renames IronFox to EloraFox in app text, applies the theme and toolbar). Called from the `ELORAFOX` hooks in `scripts/prebuild-if.sh`. |
+| `elorafox/edits/` | Small edits to the Firefox app code, applied by `apply.py`: `toolbar.py` (buttons and their switches), `homepage.py` (homepage as a tab, custom homepage), `protection.py` (no protection questions during setup, uBlock Origin preinstalled). |
+| `elorafox/prebuild.sh` | EloraFox prebuild steps (renames IronFox to EloraFox in app text, applies the theme and edits). Called from the `ELORAFOX` hooks in `scripts/prebuild-if.sh`. |
 | `configs/mozconfigs/branding/elorafox*.mozconfig` | Name, app name and branding folder for release and nightly builds. |
 | `patches/gecko-overlay/ironfox/branding/elorafox*/` | Gecko branding: names in about pages, favicons, about logo. |
 
@@ -49,8 +49,8 @@ the font is read from the ArchiveTune checkout next to this one
 4. If IronFox added or resized branding images, rerun the icon generator (it sizes
    each image from IronFox's matching file).
 5. If prebuild stops with an `apply_theme.py` error, Firefox added or renamed a
-   color: the message names it; add it to the palette. An `apply_toolbar.py` error
-   shows the Firefox code that changed; update that edit in the script.
+   color: the message names it; add it to the palette. An `elorafox/edits` error
+   shows the Firefox code that changed; update that edit in the named file.
 6. Build and test as described in `docs/MAINTAINING.md`.
 
 ## Still to do

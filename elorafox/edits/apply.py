@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""ELORAFOX: apply EloraFox's edits to the Firefox app code.
+
+Usage: apply.py <gecko>/mobile/android
+
+Each module in MODULES holds EDITS: {file: [(old text, new text), ...]}.
+Every old text must appear exactly once. If one is gone, nothing at all is
+written and the script stops with an error. Running it twice is harmless.
+"""
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+import homepage  # noqa: E402
+import protection  # noqa: E402
+import toolbar  # noqa: E402
+
+MODULES = (toolbar, homepage, protection)
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    android = Path(sys.argv[1])
+    texts = {}
+    for module in MODULES:
+        for name, edits in module.EDITS.items():
+            path = android / name
+            text = texts.get(path) or path.read_text(encoding="utf-8")
+            for old, new in edits:
+                if text.count(new) == 1:
+                    continue  # already applied
+                if text.count(old) != 1:
+                    sys.exit(f"ERROR: elorafox/edits/{module.__name__}.py: expected 1 match in "
+                             f"{name}, found {text.count(old)}, for:\n{old}")
+                text = text.replace(old, new)
+            texts[path] = text
+    for path, text in texts.items():
+        if text != path.read_text(encoding="utf-8"):
+            path.write_text(text, encoding="utf-8")
+            print(f"Changed {path.name}")
+
+
+if __name__ == "__main__":
+    main()

@@ -212,8 +212,9 @@
       app:iconSpaceReserved="false" />
 
     <!-- Whether we should spoof the user's locale to en-US -->
+    <!-- ELORAFOX: off by default -->
     <androidx.preference.SwitchPreference
-      android:defaultValue="true"
+      android:defaultValue="false"
       android:key="@string/pref_key_spoof_english"
       android:summary="@string/tor_spoof_english_summary"
       android:title="@string/tor_spoof_english"
@@ -270,8 +271,10 @@
       app:iconSpaceReserved="false" />
 
     <!-- Whether we should enable Safe Browsing -->
+    <!-- ELORAFOX: hidden, it needs a Google API key; uBlock Origin's lists do this job -->
     <androidx.preference.SwitchPreference
-      android:defaultValue="true"
+      app:isPreferenceVisible="false"
+      android:defaultValue="false"
       android:key="@string/pref_key_safe_browsing_enabled"
       android:summary="@string/preference_safe_browsing_enabled_summary"
       app:iconSpaceReserved="false"
