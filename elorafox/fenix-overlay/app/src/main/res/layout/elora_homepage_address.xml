@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ELORAFOX: Settings > Homepage > Open this page -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="16dp">
+
+    <RadioButton
+        android:id="@+id/elora_homepage_default"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="52dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="0dp"
+        android:text="@string/elora_homepage_default"
+        android:textAppearance="?android:attr/textAppearanceListItem" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/elora_homepage_custom"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:contentDescription="@string/elora_homepage_custom" />
+
+        <EditText
+            android:id="@+id/elora_homepage_address"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:hint="@string/elora_homepage_custom"
+            android:imeOptions="actionDone|flagNoPersonalizedLearning"
+            android:importantForAutofill="no"
+            android:inputType="textUri"
+            android:maxLines="1"
+            android:minHeight="48dp"
+            android:textAppearance="?android:attr/textAppearanceListItem" />
+    </LinearLayout>
+</LinearLayout>

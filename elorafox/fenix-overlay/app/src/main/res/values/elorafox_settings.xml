@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ELORAFOX: text and keys for the main settings screen -->
+<resources>
+    <string name="pref_key_elora_category_general" translatable="false">pref_key_elora_category_general</string>
+    <string name="pref_key_elora_category_ironfox" translatable="false">pref_key_elora_category_ironfox</string>
+    <string name="pref_key_elora_category_about" translatable="false">pref_key_elora_category_about</string>
+    <string name="pref_key_elora_font_size" translatable="false">pref_key_elora_font_size</string>
+    <string name="elora_font_size">Font size</string>
+    <string name="elora_settings_brand" translatable="false">EloraFox</string>
+    <string name="elora_settings_tagline">Privacy-focused browser</string>
+    <string name="elora_settings_label">SETTINGS</string>
+    <string name="elora_settings_homepage">Homepage</string>
+    <string name="elora_settings_homepage_summary">Customize your homepage content</string>
+    <string name="elora_settings_general">General</string>
+    <string name="elora_settings_general_summary">Language, sync, downloads, and accessibility</string>
+    <string name="elora_settings_appearance">Appearance</string>
+    <string name="elora_settings_appearance_summary">Themes, font size, and toolbar layout</string>
+    <string name="elora_settings_search">Search</string>
+    <string name="elora_settings_search_summary">Search engine, suggestions, and shortcuts</string>
+    <string name="elora_settings_privacy">Privacy &amp; Security</string>
+    <string name="elora_settings_privacy_summary">Tracking protection, cookies, passwords, and data controls</string>
+    <string name="elora_settings_about">About</string>
+    <string name="elora_settings_about_summary">Version, licenses, and updates</string>
+</resources>
