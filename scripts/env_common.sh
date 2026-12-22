@@ -1125,7 +1125,8 @@ fi
 readonly IRONFOX_RMDIR
 
 # sh
-readonly IRONFOX_SH_DEFAULT='/bin/sh'
+# ELORAFOX: bash, not /bin/sh: on Ubuntu/Mint /bin/sh is dash, which can't run the mozconfigs' `set -o pipefail`
+readonly IRONFOX_SH_DEFAULT='/bin/bash'
 if [[ -z "${IRONFOX_SH+x}" ]] || [[ "${IRONFOX_SH}" == "" ]] || [[ "${IRONFOX_SH}" == "null" ]]; then
   IRONFOX_SH="${IRONFOX_SH_DEFAULT}"
 fi
