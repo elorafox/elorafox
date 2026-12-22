@@ -36,6 +36,7 @@ import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 
 private const val LIGHT_LUMINANCE = 0.5
+private const val TOP_SPACE_DP = 10
 private const val BOTTOM_SPACE_DP = 16
 private const val SHEET_CORNER_DP = 28
 private const val TOOLBAR_HEIGHT_DP = 72
@@ -77,6 +78,7 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
             addView(eloraToolbar(context, title, onSearch), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         }
+    val topSpace = TOP_SPACE_DP.dp(context).toInt()
     val bottomSpace = BOTTOM_SPACE_DP.dp(context).toInt()
     ViewCompat.setOnApplyWindowInsetsListener(page) { view, insets ->
         val space =
@@ -86,7 +88,7 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
                     WindowInsetsCompat.Type.ime()
             )
         view.updatePadding(left = space.left, top = space.top, right = space.right)
-        list.updatePadding(bottom = space.bottom + bottomSpace)
+        list.updatePadding(top = topSpace, bottom = space.bottom + bottomSpace)
         insets
     }
     page.doOnAttach { ViewCompat.requestApplyInsets(it) }
