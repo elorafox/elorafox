@@ -793,6 +793,9 @@ function prepare_fenix() {
   . "${IRONFOX_ROOT}/elorafox/prebuild.sh" || return 1
   elorafox_rename_strings "${IRONFOX_FENIX}"/app/src/*/res/values*/*strings.xml || return 1
 
+  # ELORAFOX: EloraFox's colors, font and corners (also before the res/ backup)
+  elorafox_apply_theme || return 1
+
   ## The following are for the build script, so that it can update the environment variables if needed
   ### (ex. if the user changes them)
   if [[ -f "${IRONFOX_TEMP}/fenix/app/build.gradle" ]]; then

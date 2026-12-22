@@ -14,3 +14,9 @@ function elorafox_rename_strings() {
     -e 's/(^|[^/.@_-])IronFox/\1EloraFox/g' \
     "$@"
 }
+
+# Apply EloraFox's colors, font and corners (see elorafox/theme/apply_theme.py).
+function elorafox_apply_theme() {
+  verify_exec "${IRONFOX_PYTHON}" 'IRONFOX_PYTHON' || return 1
+  "${IRONFOX_PYTHON}" "${IRONFOX_ROOT}/elorafox/theme/apply_theme.py" "${IRONFOX_GECKO}/mobile/android" || return 1
+}
