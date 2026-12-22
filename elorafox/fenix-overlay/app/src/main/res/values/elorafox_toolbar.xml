@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ELORAFOX: text and keys for the toolbar button switches (Settings > Customize) -->
+<resources>
+    <string name="pref_key_elora_toolbar_buttons" translatable="false">pref_key_elora_toolbar_buttons</string>
+    <string name="pref_key_elora_toolbar_home" translatable="false">pref_key_elora_toolbar_home</string>
+    <string name="pref_key_elora_toolbar_back" translatable="false">pref_key_elora_toolbar_back</string>
+    <string name="pref_key_elora_toolbar_forward" translatable="false">pref_key_elora_toolbar_forward</string>
+    <string name="pref_key_elora_toolbar_reload" translatable="false">pref_key_elora_toolbar_reload</string>
+    <string name="elora_toolbar_buttons">Toolbar buttons</string>
+    <string name="elora_toolbar_home">Home</string>
+    <string name="elora_toolbar_back">Back</string>
+    <string name="elora_toolbar_forward">Forward</string>
+    <string name="elora_toolbar_reload">Reload</string>
+</resources>
