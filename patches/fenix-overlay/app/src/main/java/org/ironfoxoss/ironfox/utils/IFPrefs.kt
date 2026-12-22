@@ -49,12 +49,12 @@ object IFPrefs {
     prefs.setDefaultBoolPref(R.string.pref_key_delete_open_tabs_now, true) // [DEFAULT] Open tabs
     prefs.setDefaultBoolPref(R.string.pref_key_delete_permissions_now, true) // [DEFAULT] Permissions
 
-    // Clear browsing history, cache, download history, and open tabs on exit by default
-    prefs.setDefaultBoolPref(R.string.pref_key_delete_browsing_data_on_quit, true)
-    prefs.setDefaultBoolPref(R.string.pref_key_delete_browsing_history_on_quit, true) // Browsing history
-    prefs.setDefaultBoolPref(R.string.pref_key_delete_caches_on_quit, true) // Cache
-    prefs.setDefaultBoolPref(R.string.pref_key_delete_downloads_on_quit, true) // Download history
-    prefs.setDefaultBoolPref(R.string.pref_key_delete_open_tabs_on_quit, true) // Open tabs
+    // ELORAFOX: keep everything on exit by default. Turning it on in Settings selects all of these.
+    prefs.setDefaultBoolPref(R.string.pref_key_delete_browsing_data_on_quit, false)
+    prefs.setDefaultBoolPref(R.string.pref_key_delete_browsing_history_on_quit, false) // Browsing history
+    prefs.setDefaultBoolPref(R.string.pref_key_delete_caches_on_quit, false) // Cache
+    prefs.setDefaultBoolPref(R.string.pref_key_delete_downloads_on_quit, false) // Download history
+    prefs.setDefaultBoolPref(R.string.pref_key_delete_open_tabs_on_quit, false) // Open tabs
 
     /// Ensure we don't clear cookies and permissions by default
     prefs.setDefaultBoolPref(R.string.pref_key_delete_cookies_and_site_data_on_quit, false)

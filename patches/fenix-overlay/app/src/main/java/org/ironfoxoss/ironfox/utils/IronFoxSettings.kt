@@ -360,7 +360,7 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var webglDisabled by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_webgl_disabled),
-      default = true,
+      default = false, // ELORAFOX: the Balanced level must not break websites
     )
 
   var webrtcEnabled by

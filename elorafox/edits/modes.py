@@ -1,0 +1,54 @@
+"""ELORAFOX: Basic and Advanced mode, and EloraFox's own Appearance and Privacy & Security pages.
+
+The pages are in fenix-overlay (app/elorafox/browser/settings). IronFox's settings fragment is changed in its own file
+(patches/fenix-overlay), marked ELORAFOX.
+"""
+from paths import FENIX, FENIX_RES
+
+EDITS = {
+    FENIX_RES + "navigation/nav_graph.xml": [
+        ("""    <fragment
+        android:id="@+id/accessibilityFragment"
+""", """    <!-- ELORAFOX -->
+    <fragment
+        android:id="@+id/eloraAppearanceFragment"
+        android:name="app.elorafox.browser.settings.EloraAppearanceFragment"
+        android:label="@string/elora_settings_appearance" />
+    <fragment
+        android:id="@+id/eloraPrivacyFragment"
+        android:name="app.elorafox.browser.settings.EloraPrivacyFragment"
+        android:label="@string/elora_settings_privacy" />
+
+    <fragment
+        android:id="@+id/accessibilityFragment"
+"""),
+    ],
+    FENIX + "utils/Settings.kt": [
+        ("""    val shouldUseAutoBatteryTheme by
+""", """    /** ELORAFOX: whether Settings also shows the pages of the Advanced mode. */
+    var eloraAdvancedMode by
+        booleanPreference(appContext.getPreferenceKey(R.string.pref_key_elora_advanced_mode), default = false)
+
+    val shouldUseAutoBatteryTheme by
+"""),
+    ],
+    FENIX + "settings/CustomizationFragment.kt": [
+        ("""        FenixSettingsVisibilityManager.CustomizationSettingsFragment(requireContext(), this)
+    }
+""", """        FenixSettingsVisibilityManager.CustomizationSettingsFragment(requireContext(), this)
+        if (args.preferenceToScrollTo == null) hideEloraAppearanceSettings()
+    }
+
+    // ELORAFOX: these are on EloraFox's Appearance page. Settings search can still open them here.
+    private fun hideEloraAppearanceSettings() {
+        radioLightTheme.parent?.isVisible = false
+        requirePreference<Preference>(R.string.pref_key_elora_font_size).isVisible = false
+        requirePreference<Preference>(R.string.pref_key_elora_toolbar_buttons).isVisible = false
+        requirePreference<Preference>(R.string.pref_key_toolbar_top).isVisible = false
+        requirePreference<Preference>(R.string.pref_key_toolbar_bottom).isVisible = false
+        requirePreference<Preference>(R.string.pref_key_customization_category_toolbar).isVisible =
+            requirePreference<Preference>(R.string.pref_key_homepage_search_location_header).isVisible
+    }
+"""),
+    ],
+}

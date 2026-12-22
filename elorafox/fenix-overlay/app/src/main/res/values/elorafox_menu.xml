@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ELORAFOX: the window of the three-dots menu -->
+<resources>
+    <style name="EloraMenuDialog" parent="@android:style/Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowIsFloating">true</item>
+        <!-- Needed for the blur behind the menu -->
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.15</item>
+    </style>
+
+    <style name="EloraMenuAnimation.Top" parent="">
+        <item name="android:windowEnterAnimation">@anim/elora_menu_in_top</item>
+        <item name="android:windowExitAnimation">@anim/elora_menu_out</item>
+    </style>
+
+    <style name="EloraMenuAnimation.Bottom" parent="">
+        <item name="android:windowEnterAnimation">@anim/elora_menu_in_bottom</item>
+        <item name="android:windowExitAnimation">@anim/elora_menu_out</item>
+    </style>
+</resources>

@@ -101,7 +101,7 @@
 
     <!-- Whether we should disable WebGL -->
     <androidx.preference.SwitchPreference
-      android:defaultValue="true"
+      android:defaultValue="false"
       android:key="@string/pref_key_webgl_disabled"
       android:title="@string/preference_webgl_disabled"
       app:iconSpaceReserved="false" />

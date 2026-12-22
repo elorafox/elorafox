@@ -27,17 +27,44 @@ enum class EloraSettingsSection(val id: String, @StringRes val title: Int, priva
             R.string.pref_key_home,
             R.string.pref_key_customize,
             R.string.pref_key_about,
+        ) + DEVELOPER_SETTINGS,
+    ),
+    Developer(
+        "developer",
+        R.string.elora_settings_developer,
+        listOf(
+            R.string.pref_key_account_category,
+            R.string.pref_key_sync_debug,
+            R.string.pref_key_elora_category_general,
+            R.string.pref_key_privacy_security_category,
+            R.string.pref_key_elora_category_ironfox,
+            R.string.pref_key_addons,
+            R.string.pref_key_link_sharing,
+            R.string.pref_key_open_links_in_apps,
+            R.string.pref_key_downloads,
+            R.string.pref_key_rate,
+            R.string.pref_key_about,
         ),
     ),
     Privacy(
         "privacy",
-        R.string.elora_settings_privacy,
+        R.string.elora_privacy_more,
         listOf(
             R.string.pref_key_account_category,
             R.string.pref_key_sync_debug,
             R.string.pref_key_elora_category_general,
             R.string.pref_key_advanced,
             R.string.pref_key_elora_category_about,
+            // Advanced mode opens IronFox's settings in parts, see EloraAdvancedSection
+            R.string.pref_key_elora_category_ironfox,
+            // These have their own row on EloraFox's Privacy & Security page
+            R.string.pref_key_private_browsing,
+            R.string.pref_key_doh_settings,
+            R.string.pref_key_passwords,
+            R.string.pref_key_credit_cards,
+            R.string.pref_key_site_permissions,
+            R.string.pref_key_delete_browsing_data,
+            R.string.pref_key_delete_browsing_data_on_quit_preference,
         ),
     );
 
@@ -49,6 +76,10 @@ enum class EloraSettingsSection(val id: String, @StringRes val title: Int, priva
             keys += fragment.getString(R.string.pref_key_elora_category_about)
         }
         keys.filter { it != keep }.forEach { fragment.findPreference<Preference>(it)?.isVisible = false }
+        if (this == Developer) {
+            // Firefox only shows these after a few taps on the logo in About
+            shownForDevelopers.forEach { fragment.findPreference<Preference>(fragment.getString(it))?.isVisible = true }
+        }
         if (this == Privacy) {
             // The page already has this title
             fragment
@@ -57,9 +88,25 @@ enum class EloraSettingsSection(val id: String, @StringRes val title: Int, priva
         }
     }
 
+    private val shownForDevelopers: List<Int>
+        get() = listOf(R.string.pref_key_enable_gecko_logs, R.string.pref_key_debug_settings)
+
     companion object {
         const val ARGUMENT = "elora_section"
 
         fun find(id: String?) = entries.find { it.id == id }
     }
 }
+
+/** Settings for people who build or test the browser, or fine-tune add-ons: only in Advanced mode. */
+private val DEVELOPER_SETTINGS =
+    listOf(
+        R.string.pref_key_install_local_addon,
+        R.string.pref_key_override_amo_collection,
+        R.string.pref_key_firefox_labs,
+        R.string.pref_key_leakcanary,
+        R.string.pref_key_remote_improvements,
+        R.string.pref_key_remote_debugging,
+        R.string.pref_key_enable_gecko_logs,
+        R.string.pref_key_local_network_access,
+    )

@@ -37,6 +37,9 @@ import org.mozilla.fenix.R
 
 private const val LIGHT_LUMINANCE = 0.5
 private const val BOTTOM_SPACE_DP = 16
+private const val SHEET_CORNER_DP = 28
+private const val TOOLBAR_HEIGHT_DP = 72
+private const val HEADER_TINT = 0.7f
 
 /** A preference that sits directly on the page instead of on a card. */
 interface EloraPlainPreference
@@ -63,10 +66,14 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
     list.clipToPadding = false
     list.addItemDecoration(EloraCardDecoration(context, colors.card))
 
+    content.setBackgroundColor(colors.page)
+    content.outlineProvider = SheetOutline(SHEET_CORNER_DP.dp(context).toInt())
+    content.clipToOutline = true
+
     val page =
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(colors.page)
+            setBackgroundColor(colors.header)
             addView(eloraToolbar(context, title, onSearch), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         }
@@ -93,6 +100,7 @@ private fun PreferenceFragmentCompat.eloraToolbar(context: Context, title: CharS
                 setTint(context.getColorFromAttr(materialR.attr.colorOnSurface))
             }
 
+        minimumHeight = TOOLBAR_HEIGHT_DP.dp(context).toInt()
         setTitleTextAppearance(context, R.style.AppBarTitleTextStyle)
         this.title = title
         navigationIcon = icon(iconsR.drawable.mozac_ic_back_24)
@@ -110,16 +118,31 @@ private fun PreferenceFragmentCompat.eloraToolbar(context: Context, title: CharS
         }
     }
 
-/** Cards are lighter than the page, in light and in dark. */
+/** Rounds the top corners of the page's sheet: the bottom ones fall outside of it. */
+private class SheetOutline(private val corner: Int) : ViewOutlineProvider() {
+    override fun getOutline(view: View, outline: Outline) {
+        outline.setRoundRect(0, 0, view.width, view.height + corner, corner.toFloat())
+    }
+}
+
+/** The same colors as [eloraPalette], for pages made of views. */
 private class EloraPageColors(context: Context) {
     private val surface = context.getColorFromAttr(materialR.attr.colorSurface)
     private val isLight = ColorUtils.calculateLuminance(surface) > LIGHT_LUMINANCE
 
     @ColorInt
-    val page: Int = if (isLight) context.getColorFromAttr(materialR.attr.colorSurfaceContainerHigh) else surface
+    val header: Int =
+        if (isLight) {
+            0xFFE1ECFA.toInt()
+        } else {
+            ColorUtils.blendARGB(surface, context.getColorFromAttr(materialR.attr.colorPrimaryContainer), HEADER_TINT)
+        }
 
     @ColorInt
-    val card: Int = if (isLight) surface else context.getColorFromAttr(materialR.attr.colorSurfaceContainer)
+    val page: Int = if (isLight) 0xFFF1F5FC.toInt() else surface
+
+    @ColorInt
+    val card: Int = if (isLight) 0xFFFFFFFF.toInt() else context.getColorFromAttr(materialR.attr.colorSurfaceContainer)
 }
 
 /** Draws neighbouring rows as one rounded card, split by thin gaps. Category titles start a new card. */

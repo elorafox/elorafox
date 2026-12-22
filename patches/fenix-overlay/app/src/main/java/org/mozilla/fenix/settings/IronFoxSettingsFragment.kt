@@ -4,6 +4,9 @@ import android.content.DialogInterface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
@@ -14,6 +17,9 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreference
+import app.elorafox.browser.settings.EloraAdvancedSection
+import app.elorafox.browser.settings.EloraSettingsSection
+import app.elorafox.browser.settings.eloraSettingsPage
 import kotlin.system.exitProcess
 import kotlinx.coroutines.launch
 import mozilla.components.feature.session.HistoryDelegate
@@ -23,18 +29,22 @@ import org.ironfoxoss.ironfox.utils.GeckoSettingsBridge
 import org.ironfoxoss.ironfox.utils.IronFoxPreferences
 import org.mozilla.fenix.R as fenixR
 import org.mozilla.fenix.components.Push
-import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.ext.getPreferenceKey
+import org.mozilla.fenix.ext.hideToolbar
 import org.mozilla.fenix.ext.requireComponents
-import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.settings.requirePreference
 import org.ironfoxoss.core.IFConstants
 import org.ironfoxoss.ironfox.updater.UpdaterPreferences
 import org.mozilla.fenix.utils.view.addToRadioGroup
 
 @Suppress("TooManyFunctions")
-class IronFoxSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment {
+class IronFoxSettingsFragment : PreferenceFragmentCompat() {
+  // ELORAFOX: the part of the settings to show, or null for all of them
+  private val eloraSection by lazy {
+    EloraAdvancedSection.find(arguments?.getString(EloraSettingsSection.ARGUMENT))
+  }
+
   private lateinit var radioAutoplayBlockingSticky: RadioButtonPreference
   private lateinit var radioAutoplayBlockingTransient: RadioButtonPreference
   private lateinit var radioAutoplayBlockingClickToPlay: RadioButtonPreference
@@ -49,9 +59,10 @@ class IronFoxSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
 
   override fun onResume() {
     super.onResume()
-    showToolbar(getString(ironfoxR.string.if_preferences))
+    hideToolbar() // ELORAFOX: the page has its own, see onCreateView
 
     updaterPreferences.bind()
+    eloraSection?.applyTo(this) // ELORAFOX
 
     /*** Miscellaneous ***/
 
@@ -826,7 +837,15 @@ class IronFoxSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     setupAutoplayBlockingPolicy()
     setupCrossOriginRefererPolicy()
     setupWebsiteAppearance()
+    eloraSection?.addLinks(this) // ELORAFOX
   }
+
+  // ELORAFOX: rounded cards and a header like EloraFox's other settings pages
+  override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+    eloraSettingsPage(
+      content = super.onCreateView(inflater, container, savedInstanceState),
+      title = getString(eloraSection?.title ?: ironfoxR.string.if_preferences),
+    )
 
   private fun setHistoryDelegate() {
     val context = requireContext()

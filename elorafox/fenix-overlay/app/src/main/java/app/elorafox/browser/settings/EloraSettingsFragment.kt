@@ -18,56 +18,44 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
-import androidx.navigation.fragment.findNavController
-import androidx.navigation.navOptions
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.hideToolbar
+import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.theme.FirefoxTheme
 
-/** ELORAFOX: the main settings screen. Every row opens a page with the settings of that kind. */
+/**
+ * ELORAFOX: the main settings screen. Every row opens a page with the settings of that kind. Basic mode shows what most
+ * people need; Advanced mode adds the pages with IronFox's own settings.
+ */
 class EloraSettingsFragment : Fragment() {
 
     override fun onResume() {
@@ -77,31 +65,21 @@ class EloraSettingsFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         content {
+            val settings = requireComponents.settings
+            var isAdvanced by remember { mutableStateOf(settings.eloraAdvancedMode) }
             FirefoxTheme {
                 EloraSettingsScreen(
+                    isAdvanced = isAdvanced,
+                    protection = stringResource(EloraProtectionLevel.titleOfCurrent(requireContext())),
+                    onModeChange = {
+                        isAdvanced = it
+                        settings.eloraAdvancedMode = it
+                    },
                     onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
-                    onOpen = ::open,
+                    onOpen = { openEloraPage(R.id.eloraSettingsFragment, it.destination, it.sectionId) },
                 )
             }
         }
-
-    private fun open(item: EloraSettingsItem) {
-        val navController = findNavController()
-        // Ignore a second tap while the first one is still opening its page
-        if (navController.currentDestination?.id != R.id.eloraSettingsFragment) return
-        navController.navigate(
-            item.destination,
-            item.section?.let { Bundle().apply { putString(EloraSettingsSection.ARGUMENT, it.id) } },
-            navOptions {
-                anim {
-                    enter = R.anim.slide_in_right
-                    exit = R.anim.slide_out_left
-                    popEnter = R.anim.slide_in_left
-                    popExit = R.anim.slide_out_right
-                }
-            },
-        )
-    }
 }
 
 /** The rows of the main settings screen, from top to bottom. */
@@ -110,26 +88,21 @@ internal enum class EloraSettingsItem(
     @StringRes val summary: Int,
     @DrawableRes val icon: Int,
     @IdRes val destination: Int,
-    val section: EloraSettingsSection? = null,
+    val sectionId: String? = null,
+    val isAdvanced: Boolean = false,
 ) {
-    Homepage(
-        R.string.elora_settings_homepage,
-        R.string.elora_settings_homepage_summary,
-        iconsR.drawable.mozac_ic_home_24,
-        R.id.homeSettingsFragment,
-    ),
     General(
         R.string.elora_settings_general,
         R.string.elora_settings_general_summary,
         iconsR.drawable.mozac_ic_settings_24,
         R.id.settingsFragment,
-        EloraSettingsSection.General,
+        EloraSettingsSection.General.id,
     ),
     Appearance(
         R.string.elora_settings_appearance,
         R.string.elora_settings_appearance_summary,
         R.drawable.elora_ic_palette_24,
-        R.id.customizationFragment,
+        R.id.eloraAppearanceFragment,
     ),
     Search(
         R.string.elora_settings_search,
@@ -141,8 +114,39 @@ internal enum class EloraSettingsItem(
         R.string.elora_settings_privacy,
         R.string.elora_settings_privacy_summary,
         iconsR.drawable.mozac_ic_shield_24,
+        R.id.eloraPrivacyFragment,
+    ),
+    Network(
+        R.string.elora_settings_network,
+        R.string.elora_settings_network_summary,
+        iconsR.drawable.mozac_ic_globe_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.Network.id,
+        isAdvanced = true,
+    ),
+    SitePermissions(
+        R.string.elora_settings_sites,
+        R.string.elora_settings_sites_summary,
+        iconsR.drawable.mozac_ic_permission_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.SitePermissions.id,
+        isAdvanced = true,
+    ),
+    Data(
+        R.string.elora_settings_data,
+        R.string.elora_settings_data_summary,
+        iconsR.drawable.mozac_ic_storage_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.Data.id,
+        isAdvanced = true,
+    ),
+    Developer(
+        R.string.elora_settings_developer,
+        R.string.elora_settings_developer_summary,
+        iconsR.drawable.mozac_ic_tool_24,
         R.id.settingsFragment,
-        EloraSettingsSection.Privacy,
+        EloraSettingsSection.Developer.id,
+        isAdvanced = true,
     ),
     About(
         R.string.elora_settings_about,
@@ -152,113 +156,81 @@ internal enum class EloraSettingsItem(
     ),
 }
 
-/** The light colors come from the design picture; the dark, private and black ones follow the theme. */
-private class Palette(
-    val header: Color,
-    val sheet: Color,
-    val card: Color,
-    val logoCircle: Color,
-    val iconCircle: Color,
-    val accent: Color,
-    val divider: Color,
-)
-
 @Composable
-private fun palette(): Palette {
+internal fun EloraSettingsScreen(
+    isAdvanced: Boolean,
+    protection: String,
+    onModeChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    onOpen: (EloraSettingsItem) -> Unit,
+) {
+    val palette = eloraPalette()
     val scheme = MaterialTheme.colorScheme
-    if (scheme.surface.luminance() > 0.5f) {
-        return Palette(
-            header = Color(0xFFE1ECFA),
-            sheet = Color(0xFFFAFBFD),
-            card = Color(0xFFEAF2FD),
-            logoCircle = Color(0xFFD3E4FC),
-            iconCircle = Color(0xFFE6EFFC),
-            accent = Color(0xFF1A5BD0),
-            divider = Color(0xFFE0E3E8),
+    EloraPage(stringResource(R.string.settings_title), palette, onBack, sheet = palette.sheet) {
+        BrandCard(palette)
+        EloraSegments(
+            choices =
+                listOf(
+                    false to stringResource(R.string.elora_mode_basic),
+                    true to stringResource(R.string.elora_mode_advanced),
+                ),
+            selected = isAdvanced,
+            palette = palette,
+            onSelect = onModeChange,
+            modifier = Modifier.padding(start = 17.dp, end = 17.dp, top = 14.dp),
+            selectedColor = if (isAdvanced) scheme.tertiary else palette.accent,
+            onSelectedColor = if (isAdvanced) scheme.onTertiary else palette.onAccent,
         )
-    }
-    fun tint(alpha: Float) = scheme.primaryContainer.copy(alpha = alpha).compositeOver(scheme.surface)
-    return Palette(
-        header = tint(0.7f),
-        sheet = scheme.surface,
-        card = tint(0.45f),
-        logoCircle = scheme.primaryContainer,
-        iconCircle = tint(0.65f),
-        accent = scheme.primary,
-        divider = scheme.outlineVariant,
-    )
-}
-
-@Composable
-internal fun EloraSettingsScreen(onBack: () -> Unit, onOpen: (EloraSettingsItem) -> Unit) {
-    val palette = palette()
-    Column(
-        Modifier.fillMaxSize()
-            .background(palette.header)
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            )
-    ) {
-        Header(palette, onBack)
-        Column(
-            Modifier.fillMaxSize()
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(palette.sheet)
-                .verticalScroll(rememberScrollState())
-        ) {
-            BrandCard(palette)
-            Text(
-                text = stringResource(R.string.elora_settings_label),
-                modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
-                color = palette.accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.6.sp,
-                style = FirefoxTheme.typography.subtitle2,
-            )
-            EloraSettingsItem.entries.forEach { item ->
-                SettingsRow(item, palette, onClick = { onOpen(item) })
-                if (item != EloraSettingsItem.About) {
-                    HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = palette.divider)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-        }
-    }
-}
-
-@Composable
-private fun Header(palette: Palette, onBack: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = 8.dp, end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painterResource(iconsR.drawable.mozac_ic_back_24),
-                contentDescription = stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
-                tint = palette.accent,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
         Text(
-            text = stringResource(R.string.settings_title),
-            modifier = Modifier.semantics { heading() },
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 22.sp,
-            style = FirefoxTheme.typography.headline5,
+            text =
+                stringResource(
+                    if (isAdvanced) R.string.elora_mode_advanced_summary else R.string.elora_mode_basic_summary
+                ),
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp),
+            color = scheme.onSurfaceVariant,
+            fontSize = 12.5.sp,
+            lineHeight = 17.sp,
+            style = FirefoxTheme.typography.body2,
         )
+
+        val privacySummary = stringResource(R.string.elora_settings_privacy_level, protection)
+        if (isAdvanced) {
+            val (advanced, everyday) =
+                EloraSettingsItem.entries.partition { it.isAdvanced || it == EloraSettingsItem.Privacy }
+            EloraSectionTitle(stringResource(R.string.elora_settings_everyday), palette.accent)
+            Rows(everyday - EloraSettingsItem.About, palette, palette.iconCircle, palette.accent, privacySummary, onOpen)
+            EloraSectionTitle(stringResource(R.string.elora_mode_advanced), scheme.tertiary)
+            Rows(advanced, palette, scheme.tertiaryContainer, scheme.onTertiaryContainer, privacySummary, onOpen)
+            HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = palette.divider)
+            Rows(
+                listOf(EloraSettingsItem.About),
+                palette,
+                palette.iconCircle,
+                palette.accent,
+                privacySummary,
+                onOpen,
+            )
+        } else {
+            EloraSectionTitle(stringResource(R.string.settings_title), palette.accent)
+            Rows(
+                EloraSettingsItem.entries.filterNot { it.isAdvanced },
+                palette,
+                palette.iconCircle,
+                palette.accent,
+                privacySummary,
+                onOpen,
+            )
+        }
     }
 }
 
 @Composable
-private fun BrandCard(palette: Palette) {
+private fun BrandCard(palette: EloraPalette) {
     Row(
         Modifier.padding(start = 17.dp, end = 17.dp, top = 20.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(palette.card)
+            .background(palette.highlight)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -284,7 +256,23 @@ private fun BrandCard(palette: Palette) {
 }
 
 @Composable
-private fun SettingsRow(item: EloraSettingsItem, palette: Palette, onClick: () -> Unit) {
+private fun Rows(
+    items: List<EloraSettingsItem>,
+    palette: EloraPalette,
+    circle: Color,
+    tint: Color,
+    privacySummary: String,
+    onOpen: (EloraSettingsItem) -> Unit,
+) {
+    items.forEachIndexed { index, item ->
+        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = palette.divider)
+        val summary = if (item == EloraSettingsItem.Privacy) privacySummary else stringResource(item.summary)
+        SettingsRow(item, summary, circle, tint, onClick = { onOpen(item) })
+    }
+}
+
+@Composable
+private fun SettingsRow(item: EloraSettingsItem, summary: String, circle: Color, tint: Color, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
@@ -292,8 +280,8 @@ private fun SettingsRow(item: EloraSettingsItem, palette: Palette, onClick: () -
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(46.dp).background(palette.iconCircle, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(item.icon), contentDescription = null, Modifier.size(25.dp), tint = palette.accent)
+        Box(Modifier.size(46.dp).background(circle, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(item.icon), contentDescription = null, Modifier.size(25.dp), tint = tint)
         }
         Column(Modifier.weight(1f).padding(start = 18.dp, end = 8.dp)) {
             Text(
@@ -304,7 +292,7 @@ private fun SettingsRow(item: EloraSettingsItem, palette: Palette, onClick: () -
                 style = FirefoxTheme.typography.subtitle1,
             )
             Text(
-                text = stringResource(item.summary),
+                text = summary,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.5.sp,
                 lineHeight = 17.sp,
@@ -324,5 +312,13 @@ private fun SettingsRow(item: EloraSettingsItem, palette: Palette, onClick: () -
 @PreviewLightDark
 @Composable
 private fun EloraSettingsScreenPreview() {
-    FirefoxTheme { EloraSettingsScreen(onBack = {}, onOpen = {}) }
+    FirefoxTheme {
+        EloraSettingsScreen(
+            isAdvanced = true,
+            protection = stringResource(R.string.elora_level_balanced),
+            onModeChange = {},
+            onBack = {},
+            onOpen = {},
+        )
+    }
 }

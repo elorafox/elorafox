@@ -8,17 +8,93 @@
     <string name="elora_font_size">Font size</string>
     <string name="elora_settings_brand" translatable="false">EloraFox</string>
     <string name="elora_settings_tagline">Privacy-focused browser</string>
-    <string name="elora_settings_label">SETTINGS</string>
     <string name="elora_settings_homepage">Homepage</string>
-    <string name="elora_settings_homepage_summary">Customize your homepage content</string>
     <string name="elora_settings_general">General</string>
     <string name="elora_settings_general_summary">Language, sync, downloads, and accessibility</string>
     <string name="elora_settings_appearance">Appearance</string>
-    <string name="elora_settings_appearance_summary">Themes, font size, and toolbar layout</string>
+    <string name="elora_settings_appearance_summary">Theme, toolbar, homepage, and font size</string>
     <string name="elora_settings_search">Search</string>
     <string name="elora_settings_search_summary">Search engine, suggestions, and shortcuts</string>
     <string name="elora_settings_privacy">Privacy &amp; Security</string>
     <string name="elora_settings_privacy_summary">Tracking protection, cookies, passwords, and data controls</string>
+    <!-- %1$s is the name of a protection level, such as Balanced -->
+    <string name="elora_settings_privacy_level">Protection level: %1$s</string>
+    <string name="elora_settings_everyday">Everyday</string>
+    <string name="elora_settings_network">Network</string>
+    <string name="elora_settings_network_summary">DNS over HTTPS, IPv6, and WebRTC</string>
+    <string name="elora_settings_sites">Site permissions</string>
+    <string name="elora_settings_sites_summary">Location, autoplay, camera, and notifications</string>
+    <string name="elora_settings_data">Data &amp; services</string>
+    <string name="elora_settings_data_summary">History, cache, sync, and translations</string>
+    <string name="elora_settings_developer">Developer</string>
+    <string name="elora_settings_developer_summary">Browser engine logs and secret settings</string>
+
+    <!-- Basic and Advanced mode -->
+    <string name="pref_key_elora_advanced_mode" translatable="false">pref_key_elora_advanced_mode</string>
+    <string name="elora_mode_basic">Basic</string>
+    <string name="elora_mode_advanced">Advanced</string>
+    <string name="elora_mode_basic_summary">Basic shows what most people need. Your protection stays the same.</string>
+    <string name="elora_mode_advanced_summary">Advanced shows every setting. Switching back to Basic keeps your changes.</string>
+
+    <!-- Protection levels -->
+    <string name="elora_level_default">Default</string>
+    <string name="elora_level_balanced">Balanced</string>
+    <string name="elora_level_balanced_summary">Made not to break websites. Still blocks trackers and ads.</string>
+    <string name="elora_level_balanced_details">• Fast JavaScript, 3D graphics and web apps work\n• Sites see your real language and time zone\n• Fingerprinting protection is on, as at every level</string>
+    <string name="elora_level_strict">Strict</string>
+    <string name="elora_level_strict_summary">Stronger privacy. Some sites may be slower or need a fix.</string>
+    <string name="elora_level_strict_details">• Fast JavaScript (JIT) is off, except for extensions\n• Other sites don\'t learn which page you came from</string>
+    <string name="elora_level_maximum">Maximum</string>
+    <string name="elora_level_maximum_summary">Most protection. Expect some sites to break.</string>
+    <string name="elora_level_maximum_details">• Everything in Strict\n• Pages are requested in English, and sites see the UTC time zone\n• 3D graphics (WebGL) and WebAssembly are off</string>
+    <string name="elora_level_custom">Custom</string>
+    <string name="elora_level_custom_summary">You changed some protections yourself. Pick a level to reset them.</string>
+
+    <!-- Privacy & Security -->
+    <string name="elora_privacy_level">Protection level</string>
+    <string name="elora_privacy_ublock">Block ads and trackers</string>
+    <string name="elora_privacy_ublock_summary">With uBlock Origin</string>
+    <string name="elora_privacy_ublock_missing">uBlock Origin isn\'t installed. Tap to open extensions.</string>
+    <string name="elora_privacy_forget">Forget everything on close</string>
+    <string name="elora_privacy_forget_on">On: your browsing data is deleted when you quit</string>
+    <string name="elora_privacy_forget_off">Off: you stay signed in and keep your tabs</string>
+    <string name="elora_privacy_dns">Secure DNS</string>
+    <string name="elora_privacy_dns_summary">Hides the names of the sites you visit from your network</string>
+    <string name="elora_privacy_data">Your data</string>
+    <string name="elora_privacy_more">More privacy settings</string>
+    <string name="elora_privacy_more_summary">Tracking protection, HTTPS-only, and notifications</string>
+    <string name="elora_privacy_finer">Finer control</string>
+    <string name="elora_privacy_go_advanced">Need finer control? Switch to Advanced mode</string>
+    <string name="elora_advanced_javascript">JavaScript and graphics</string>
+    <string name="elora_advanced_javascript_summary">JIT, WebAssembly, WebGL, and SVG</string>
+    <string name="elora_advanced_fingerprinting">Fingerprinting</string>
+    <string name="elora_advanced_fingerprinting_summary">What sites can learn about you and your device</string>
+    <string name="elora_advanced_security">Browser security</string>
+    <string name="elora_advanced_security_summary">Add-on installs, accessibility services, and PDF viewer</string>
+    <string name="elora_restart_title">Close EloraFox to finish?</string>
+    <string name="elora_restart_text">Part of this change starts working when you open EloraFox again.</string>
+    <string name="elora_restart_now">Close now</string>
+    <string name="elora_restart_later">Later</string>
+
+    <!-- Appearance -->
+    <string name="elora_theme_system">System</string>
+    <string name="elora_theme_light">Light</string>
+    <string name="elora_theme_dark">Dark</string>
+    <string name="elora_theme_black">Pure black</string>
+    <string name="elora_theme_black_summary">Saves battery on OLED screens</string>
+    <string name="elora_toolbar_position">Toolbar position</string>
+    <string name="elora_toolbar_top">Top</string>
+    <string name="elora_toolbar_top_summary">Default</string>
+    <string name="elora_toolbar_bottom">Bottom</string>
+    <string name="elora_toolbar_bottom_summary">Easier to reach</string>
+    <string name="elora_appearance_homepage">Homepage settings</string>
+    <string name="elora_appearance_homepage_summary">Start page, new tabs, and content</string>
+    <string name="elora_appearance_background">Homepage background</string>
+    <string name="elora_appearance_background_summary">Choose a background picture</string>
+    <string name="elora_appearance_more">More</string>
+    <string name="elora_font_size_summary">Text size on websites</string>
+    <string name="elora_appearance_gestures">Gestures and tab bar</string>
+    <string name="elora_appearance_gestures_summary">Swipes, tab bar, and toolbar shortcut</string>
     <string name="elora_settings_about">About</string>
     <string name="elora_settings_about_summary">Version, licenses, and updates</string>
 </resources>

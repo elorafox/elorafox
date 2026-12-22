@@ -12,11 +12,13 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 import homepage  # noqa: E402
+import menu  # noqa: E402
+import modes  # noqa: E402
 import protection  # noqa: E402
 import settings  # noqa: E402
 import toolbar  # noqa: E402
 
-MODULES = (toolbar, homepage, settings, protection)
+MODULES = (toolbar, homepage, settings, protection, menu, modes)
 
 
 def main():
@@ -29,7 +31,8 @@ def main():
             path = android / name
             text = texts.get(path) or path.read_text(encoding="utf-8")
             for old, new in edits:
-                if text.count(new) == 1:
+                # What a removal leaves was there before it too, so there the old text must be gone
+                if (old not in text and new in text) if new in old else text.count(new) == 1:
                     continue  # already applied
                 if text.count(old) != 1:
                     sys.exit(f"ERROR: elorafox/edits/{module.__name__}.py: expected 1 match in "
