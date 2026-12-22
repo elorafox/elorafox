@@ -788,6 +788,11 @@ function prepare_fenix() {
   # ELORAFOX: apply EloraFox's Fenix overlay last, so its files replace IronFox's
   apply_overlay "${IRONFOX_ROOT}/elorafox/fenix-overlay/" || return 1
 
+  # ELORAFOX: rename IronFox to EloraFox in user-visible text
+  ## (must run before the res/ backup below, which build.sh restores from)
+  . "${IRONFOX_ROOT}/elorafox/prebuild.sh" || return 1
+  elorafox_rename_strings "${IRONFOX_FENIX}"/app/src/*/res/values*/*strings.xml || return 1
+
   ## The following are for the build script, so that it can update the environment variables if needed
   ### (ex. if the user changes them)
   if [[ -f "${IRONFOX_TEMP}/fenix/app/build.gradle" ]]; then
@@ -1072,6 +1077,10 @@ function prepare_firefox() {
 
   # Apply Gecko overlay
   apply_overlay "${IRONFOX_GECKO_OVERLAY}/" || return 1
+
+  # ELORAFOX: rename IronFox to EloraFox in IronFox's own settings text
+  . "${IRONFOX_ROOT}/elorafox/prebuild.sh" || return 1
+  elorafox_rename_strings "${IRONFOX_GECKO}"/ironfox/android/core/src/main/res/values*/strings.xml || return 1
 
   ## The following are for the build script, so that it can update the environment variables if needed
   ### (ex. if the user changes them)
