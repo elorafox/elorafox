@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import app.elorafox.browser.ui.EloraGrain
+import app.elorafox.browser.ui.hue
 import app.elorafox.browser.ui.isPureBlack
 import java.lang.ref.SoftReference
 import kotlin.math.roundToInt
@@ -54,6 +56,13 @@ private const val GLASS_ALPHA = 0.16f
 private const val GLASS_BORDER_ALPHA = 0.28f
 private const val BACKDROP_TINT = 0.32f
 private const val LABEL_SHADOW_ALPHA = 0.7f
+
+/** The lake's purple, as the menu sees it. */
+private const val DUSK_HUE = 281f
+private const val NAME_SATURATION = 0.7f
+private const val NAME_ON_DARK = 0.86f
+private const val NAME_ON_LIGHT = 0.19f
+private const val HALF = 0.5f
 
 /** ELORAFOX: the shape of the homepage's shortcut tiles. */
 val EloraTileShape = RoundedCornerShape(18.dp)
@@ -131,6 +140,21 @@ fun Modifier.eloraGlass(shape: Shape, color: Color, cover: Float = GLASS_ALPHA):
 /** ELORAFOX: the color of a small text right on the lake, which has light and dark parts, or else just [color]. */
 @Composable
 fun eloraLabelColor(color: Color): Color = if (LocalEloraDusk.current) Color.White else color
+
+/**
+ * ELORAFOX: the color of the name on the homepage: the same as the words of the menu there, see EloraGlass. On a
+ * background that isn't EloraFox's own, it is [color].
+ */
+@Composable
+fun eloraNameColor(color: Color?): Color {
+    val scheme = MaterialTheme.colorScheme
+    val lightness = if (scheme.onSurface.luminance() > HALF) NAME_ON_DARK else NAME_ON_LIGHT
+    return when {
+        scheme.isPureBlack -> Color.hsl(scheme.primary.hue(), NAME_SATURATION, lightness)
+        LocalEloraDusk.current -> Color.hsl(DUSK_HUE, NAME_SATURATION, lightness)
+        else -> color ?: scheme.onSurface
+    }
+}
 
 /** ELORAFOX: goes with [eloraLabelColor]: makes the text readable on the light parts of the lake, too. */
 @Composable

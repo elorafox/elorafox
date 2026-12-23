@@ -21,6 +21,7 @@ To list every edit to IronFox's files: `git grep -n ELORAFOX -- ':!elorafox'`
 | `elorafox/translate/` | How to translate EloraFox, and the script that adds a language and looks for mistakes. |
 | `elorafox/prebuild.sh` | EloraFox prebuild steps (renames IronFox to EloraFox in app text, applies the theme and edits). Called from the `ELORAFOX` hooks in `scripts/prebuild-if.sh`. |
 | `elorafox/quick-build.sh` | A quick build to try changes (about 5 minutes), run inside of a source folder that was already built once. Not for releases: it doesn't shrink the app and skips lint. |
+| `elorafox/branding/wordmark.svg` | The name as lettering, for the homepage and the welcome page (`elora_wordmark.xml` in the overlay is the same drawing). Traced from the owner's picture. |
 | `configs/mozconfigs/branding/elorafox*.mozconfig` | Name, app name and branding folder for release and nightly builds. |
 | `patches/gecko-overlay/ironfox/branding/elorafox*/` | Gecko branding: names in about pages, favicons, about logo. |
 

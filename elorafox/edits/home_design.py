@@ -67,7 +67,7 @@ import app.elorafox.browser.home.eloraGlass
 private val LOGO_HEIGHT = 160.dp
 private val LOW_LOGO_HEIGHT = 72.dp
 private const val LOW_SCREEN_DP = 480
-private val WORDMARK_SIZE = 28.sp
+internal val WORDMARK_SIZE = DpSize(208.dp, 64.dp)
 """),
         ("""    Row(
         modifier = modifier,
@@ -79,19 +79,22 @@ private val WORDMARK_SIZE = 28.sp
     ) {
 """),
         ("""            Modifier.height(LOGO_HEIGHT)
-""", """            Modifier.height(if (isLowScreen()) LOW_LOGO_HEIGHT else LOGO_HEIGHT)
+""", """            Modifier.height(height)
 """),
         ("""                .padding(end = LOGO_PADDING),
 """, """                .padding(bottom = LOGO_PADDING),
 """),
         ("""@Composable
 internal fun Logo() {
-""", """@Composable
-private fun isLowScreen() = // ELORAFOX
-    androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < LOW_SCREEN_DP
+""", """/** ELORAFOX: how high the logo is on this screen. */
+@Composable
+internal fun logoHeight(): Dp {
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    return if (screenHeight < LOW_SCREEN_DP) LOW_LOGO_HEIGHT else LOGO_HEIGHT
+}
 
 @Composable
-internal fun Logo() {
+internal fun Logo(height: Dp = logoHeight()) {
 """),
         ("""import androidx.compose.foundation.layout.Row
 """, ""),
@@ -106,17 +109,15 @@ internal fun Logo() {
         colorFilter = color?.let { ColorFilter.tint(it) },
         contentDescription = stringResource(R.string.app_name),
     )
-""", """    androidx.compose.material3.Text( // ELORAFOX: real text, in the app's font
-        text = "EloraFox",
+""", """    androidx.compose.material3.Icon( // ELORAFOX: the name as lettering
+        painter = painterResource(R.drawable.elora_wordmark),
+        contentDescription = stringResource(R.string.app_name),
         modifier =
-            Modifier.semantics {
+            Modifier.size(WORDMARK_SIZE).semantics {
                 testTagsAsResourceId = true
                 testTag = HOMEPAGE_WORDMARK_TEXT
             },
-        color = color ?: androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
-        fontSize = WORDMARK_SIZE,
-        maxLines = 1,
-        style = org.mozilla.fenix.theme.FirefoxTheme.typography.headline5,
+        tint = app.elorafox.browser.home.eloraNameColor(color),
     )
 """),
         ("""        painter = painterResource(getAttr(R.attr.fenixWordmarkLogo)),
@@ -128,7 +129,9 @@ internal fun Logo() {
 """),
         ("""import androidx.compose.ui.unit.dp
 """, """import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 """),
     ],
     TOP_SITES + "TopSiteState.kt": [

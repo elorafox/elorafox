@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -60,6 +62,8 @@ private const val CARD_CORNER_DP = 28
 private const val FOX_DP = 176
 private const val SMALL_FOX_DP = 128
 private const val BUTTON_MAX_WIDTH_DP = 400
+private const val WORDMARK_WIDTH_DP = 240
+private const val WORDMARK_HEIGHT_DP = 74
 
 private const val ORBIT_RADIUS_DP = 88
 private const val ORBIT_FOX_DP = 112
@@ -80,6 +84,7 @@ fun EloraWelcomePage(state: OnboardingPageState) {
     EloraSetupCard(
         state = state,
         picture = { Fox(if (state.isSmallDevice) SMALL_FOX_DP else FOX_DP) },
+        title = { WelcomeTitle(state.title) },
         text = {
             Text(
                 text = stringResource(R.string.elora_settings_tagline),
@@ -115,12 +120,51 @@ fun EloraSetupPage(state: OnboardingPageState) {
     LaunchedEffect(Unit) { state.onRecordImpressionEvent() }
 }
 
+@Composable
+private fun Title(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.semantics { heading() },
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.headlineMedium,
+    )
+}
+
+/** "Welcome to", and under it the name as lettering. A screen reader reads [spoken] instead. */
+@Composable
+private fun WelcomeTitle(spoken: String) {
+    Column(
+        modifier =
+            Modifier.clearAndSetSemantics {
+                heading()
+                contentDescription = spoken
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.elora_setup_welcome),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Spacer(Modifier.height(8.dp))
+        Icon(
+            painter = painterResource(R.drawable.elora_wordmark),
+            contentDescription = null,
+            modifier = Modifier.size(WORDMARK_WIDTH_DP.dp, WORDMARK_HEIGHT_DP.dp),
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
 /** A frosted card over the lake: a picture, the title, a text, and the buttons at the bottom. */
 @Composable
 private fun EloraSetupCard(
     state: OnboardingPageState,
     picture: @Composable () -> Unit,
     text: @Composable () -> Unit,
+    title: @Composable () -> Unit = { Title(state.title) },
 ) {
     val shape = RoundedCornerShape(if (state.isSmallDevice) 0.dp else CARD_CORNER_DP.dp)
     CompositionLocalProvider(LocalEloraDusk provides true) {
@@ -138,13 +182,7 @@ private fun EloraSetupCard(
             ) {
                 picture()
                 Spacer(Modifier.height(28.dp))
-                Text(
-                    text = state.title,
-                    modifier = Modifier.semantics { heading() },
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.headlineMedium,
-                )
+                title()
                 Spacer(Modifier.height(12.dp))
                 text()
             }
