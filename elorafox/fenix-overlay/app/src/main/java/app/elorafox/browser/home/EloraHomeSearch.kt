@@ -59,7 +59,7 @@ import org.mozilla.fenix.wallpapers.WallpaperTheme
 private const val MOVE_MS = 250
 
 /** Enough of the panel's own color over the lake to read the suggestions on it. */
-private const val PANEL_COVER = 0.6f
+private const val PANEL_COVER = 0.42f
 private const val PANEL_CORNER_DP = 24
 private const val PANEL_MAX_WIDTH_DP = 600
 
@@ -145,7 +145,7 @@ private fun Header(typing: Float) {
 @Composable
 private fun SearchField(store: BrowserToolbarStore, modifier: Modifier) {
     val state by store.observeAsComposableState { it.editState }
-    val colors = MaterialTheme.colorScheme
+    val colors = eloraDuskScheme()
     Box(
         modifier
             .width(FirefoxTheme.layout.size.containerMaxWidth)
@@ -208,7 +208,7 @@ fun EloraSearchPanel(
                             PANEL_COVER,
                         )
                 ) {
-                    content()
+                    MaterialTheme(colorScheme = eloraDuskScheme(), content = content)
                 }
             }
         }

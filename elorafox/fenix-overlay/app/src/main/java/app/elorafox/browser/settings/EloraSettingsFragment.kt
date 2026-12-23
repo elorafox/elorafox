@@ -106,18 +106,18 @@ internal enum class EloraSettingsItem(
     val sectionId: String? = null,
     val isAdvanced: Boolean = false,
 ) {
+    Appearance(
+        R.string.elora_settings_appearance,
+        R.string.elora_settings_appearance_summary,
+        R.drawable.elora_ic_palette_24,
+        R.id.eloraAppearanceFragment,
+    ),
     General(
         R.string.elora_settings_general,
         R.string.elora_settings_general_summary,
         iconsR.drawable.mozac_ic_settings_24,
         R.id.settingsFragment,
         EloraSettingsSection.General.id,
-    ),
-    Appearance(
-        R.string.elora_settings_appearance,
-        R.string.elora_settings_appearance_summary,
-        R.drawable.elora_ic_palette_24,
-        R.id.eloraAppearanceFragment,
     ),
     Search(
         R.string.elora_settings_search,

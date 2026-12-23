@@ -72,10 +72,12 @@ EDITS = {
     /** ELORAFOX: the homepage, or the search in its search box. */
     @Composable
     override fun HomeOrSearch(homepage: @Composable () -> Unit) {
+        val isSearching = appStore.observeAsComposableState { it.searchState.isSearchActive }.value
+        EloraBlurDusk(isSearching)
         if (settings.isHomepageMiddleSearchEnabled) {
             EloraHomeSearch(
                 toolbarStore = toolbarStore,
-                isSearching = appStore.observeAsComposableState { it.searchState.isSearchActive }.value,
+                isSearching = isSearching,
                 isPrivate = browsingModeManager.mode.isPrivate,
                 onDismiss = ::endSearch,
                 suggestions = { searchSuggestionsContent(Modifier) },
@@ -128,6 +130,7 @@ import androidx.compose.ui.Modifier
 """),
         ("""import androidx.navigation.NavController
 """, """import androidx.navigation.NavController
+import app.elorafox.browser.home.EloraBlurDusk
 import app.elorafox.browser.home.EloraHomeSearch
 import app.elorafox.browser.home.EloraSearchPanel
 import app.elorafox.browser.home.eloraEndSearchOnTouch

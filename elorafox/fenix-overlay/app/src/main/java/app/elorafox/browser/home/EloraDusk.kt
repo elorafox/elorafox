@@ -7,19 +7,25 @@ package app.elorafox.browser.home
 import android.content.res.Resources
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -64,6 +70,7 @@ private const val NAME_SATURATION = 0.7f
 private const val NAME_ON_DARK = 0.86f
 private const val NAME_ON_LIGHT = 0.19f
 private const val HALF = 0.5f
+private const val QUIET_ALPHA = 0.84f
 
 /** ELORAFOX: the shape of the homepage's shortcut tiles. */
 val EloraTileShape = RoundedCornerShape(18.dp)
@@ -84,6 +91,19 @@ private object DuskPicture {
                 key = newKey
                 picture = SoftReference(it)
             }
+}
+
+private const val BLUR_MS = 350
+
+/** How much the lake is blurred, from 0 to 1. */
+private var duskBlur by mutableFloatStateOf(0f)
+
+/** ELORAFOX: blurs the lake behind the homepage while [isTyping], so that the text is all there is to look at. */
+@Composable
+fun EloraBlurDusk(isTyping: Boolean) {
+    val blur by animateFloatAsState(if (isTyping) 1f else 0f, tween(BLUR_MS), label = "blur")
+    LaunchedEffect(Unit) { snapshotFlow { blur }.collect { duskBlur = it } }
+    DisposableEffect(Unit) { onDispose { duskBlur = 0f } }
 }
 
 /** How high the screen is without a keyboard, for each width. The keyboard can shrink the window. */
@@ -120,7 +140,8 @@ fun EloraDuskBackground(modifier: Modifier = Modifier) {
         modifier.fillMaxSize().clipToBounds().drawBehind {
             val area = DuskArea.of(size)
             if (fade < 1f) drawDusk(blurred, area)
-            picture?.let { drawDusk(it, area, alpha = fade) }
+            if (duskBlur < 1f) picture?.let { drawDusk(it, area, alpha = fade) }
+            if (duskBlur > 0f) drawDusk(blurred, area, alpha = duskBlur)
         }
     )
 }
@@ -168,6 +189,15 @@ fun eloraNameColor(color: Color?): Color {
         LocalEloraDusk.current -> Color.hsl(DUSK_HUE, NAME_SATURATION, lightness)
         else -> color ?: scheme.onSurface
     }
+}
+
+/** ELORAFOX: the theme's colors with the words of the menu, for frosted glass on the lake. */
+@Composable
+fun eloraDuskScheme(): ColorScheme {
+    val scheme = MaterialTheme.colorScheme
+    if (!LocalEloraDusk.current) return scheme
+    val text = eloraNameColor(null)
+    return scheme.copy(onSurface = text, onBackground = text, onSurfaceVariant = text.copy(alpha = QUIET_ALPHA))
 }
 
 /** ELORAFOX: goes with [eloraLabelColor]: makes the text readable on the light parts of the lake, too. */
