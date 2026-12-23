@@ -7,7 +7,8 @@
     <string name="pref_key_elora_font_size" translatable="false">pref_key_elora_font_size</string>
     <string name="elora_font_size">Font size</string>
     <string name="elora_settings_brand" translatable="false">EloraFox</string>
-    <string name="elora_settings_tagline">Elegance, Simplicity, Privacy</string>
+    <!-- Three single words, with a wider space (&#8194;) between them instead of commas -->
+    <string name="elora_settings_tagline">Elegance&#8194;Simplicity&#8194;Privacy</string>
     <string name="elora_settings_homepage">Homepage</string>
     <string name="elora_settings_general">General</string>
     <string name="elora_settings_general_summary">Language, sync, downloads, and accessibility</string>
