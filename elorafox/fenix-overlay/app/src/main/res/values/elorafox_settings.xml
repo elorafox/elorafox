@@ -76,6 +76,15 @@
     <string name="elora_restart_later">Later</string>
 
     <!-- Appearance -->
+    <string name="pref_key_elora_accent" translatable="false">pref_key_elora_accent</string>
+    <string name="elora_accent">Accent color</string>
+    <string name="elora_accent_purple">Purple</string>
+    <string name="elora_accent_blue">Blue</string>
+    <string name="elora_accent_green">Green</string>
+    <string name="elora_accent_orange">Orange</string>
+    <string name="elora_accent_pink">Pink</string>
+    <string name="elora_accent_beige">Beige</string>
+    <string name="elora_accent_gray">Gray</string>
     <string name="elora_theme_system">System</string>
     <string name="elora_theme_light">Light</string>
     <string name="elora_theme_dark">Dark</string>

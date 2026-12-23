@@ -11,6 +11,15 @@ import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,11 +46,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
@@ -82,6 +93,8 @@ class EloraSettingsFragment : Fragment() {
         }
 }
 
+private const val SLIDE_SHARE = 8 // of the width
+
 /** The rows of the main settings screen, from top to bottom. Each one is in Basic or in Advanced mode, never in both. */
 internal enum class EloraSettingsItem(
     @StringRes val title: Int,
@@ -116,6 +129,38 @@ internal enum class EloraSettingsItem(
         iconsR.drawable.mozac_ic_shield_24,
         R.id.eloraPrivacyFragment,
     ),
+    BrowserSecurity(
+        R.string.elora_advanced_security,
+        R.string.elora_advanced_security_summary,
+        iconsR.drawable.mozac_ic_lock_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.BrowserSecurity.id,
+        isAdvanced = true,
+    ),
+    Data(
+        R.string.elora_settings_data,
+        R.string.elora_settings_data_summary,
+        iconsR.drawable.mozac_ic_storage_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.Data.id,
+        isAdvanced = true,
+    ),
+    SitePermissions(
+        R.string.elora_settings_sites,
+        R.string.elora_settings_sites_summary,
+        iconsR.drawable.mozac_ic_permission_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.SitePermissions.id,
+        isAdvanced = true,
+    ),
+    Network(
+        R.string.elora_settings_network,
+        R.string.elora_settings_network_summary,
+        iconsR.drawable.mozac_ic_globe_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.Network.id,
+        isAdvanced = true,
+    ),
     JavaScript(
         R.string.elora_advanced_javascript,
         R.string.elora_advanced_javascript_summary,
@@ -130,38 +175,6 @@ internal enum class EloraSettingsItem(
         iconsR.drawable.mozac_ic_fingerprinter_24,
         R.id.ironFoxSettingsFragment,
         EloraAdvancedSection.Fingerprinting.id,
-        isAdvanced = true,
-    ),
-    BrowserSecurity(
-        R.string.elora_advanced_security,
-        R.string.elora_advanced_security_summary,
-        iconsR.drawable.mozac_ic_lock_24,
-        R.id.ironFoxSettingsFragment,
-        EloraAdvancedSection.BrowserSecurity.id,
-        isAdvanced = true,
-    ),
-    Network(
-        R.string.elora_settings_network,
-        R.string.elora_settings_network_summary,
-        iconsR.drawable.mozac_ic_globe_24,
-        R.id.ironFoxSettingsFragment,
-        EloraAdvancedSection.Network.id,
-        isAdvanced = true,
-    ),
-    SitePermissions(
-        R.string.elora_settings_sites,
-        R.string.elora_settings_sites_summary,
-        iconsR.drawable.mozac_ic_permission_24,
-        R.id.ironFoxSettingsFragment,
-        EloraAdvancedSection.SitePermissions.id,
-        isAdvanced = true,
-    ),
-    Data(
-        R.string.elora_settings_data,
-        R.string.elora_settings_data_summary,
-        iconsR.drawable.mozac_ic_storage_24,
-        R.id.ironFoxSettingsFragment,
-        EloraAdvancedSection.Data.id,
         isAdvanced = true,
     ),
     Developer(
@@ -190,6 +203,7 @@ internal fun EloraSettingsScreen(
 ) {
     val palette = eloraPalette()
     val scheme = MaterialTheme.colorScheme
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     EloraPage(stringResource(R.string.settings_title), palette, onBack, sheet = palette.sheet) {
         BrandCard(palette)
         EloraSegments(
@@ -205,6 +219,34 @@ internal fun EloraSettingsScreen(
             selectedColor = if (isAdvanced) scheme.tertiary else palette.accent,
             onSelectedColor = if (isAdvanced) scheme.onTertiary else palette.onAccent,
         )
+        AnimatedContent(
+            targetState = isAdvanced,
+            transitionSpec = { modeChange(isForward = targetState != isRtl) },
+            label = "mode",
+        ) { showsAdvanced ->
+            Mode(showsAdvanced, palette, protection, onOpen)
+        }
+    }
+}
+
+/** The new list slides in a little from the side of its button while the old one leaves on the other side. */
+private fun AnimatedContentTransitionScope<Boolean>.modeChange(isForward: Boolean): ContentTransform {
+    val direction = if (isForward) 1 else -1
+    val enter = slideInHorizontally(eloraMoveSpring()) { direction * it / SLIDE_SHARE } + fadeIn(eloraFadeSpring())
+    val exit = slideOutHorizontally(eloraMoveSpring()) { -direction * it / SLIDE_SHARE } + fadeOut(eloraFadeSpring())
+    return enter togetherWith exit using SizeTransform(clip = false) { _, _ -> eloraMoveSpring() }
+}
+
+/** What Basic or Advanced mode shows below the two buttons. */
+@Composable
+private fun Mode(
+    isAdvanced: Boolean,
+    palette: EloraPalette,
+    protection: String,
+    onOpen: (EloraSettingsItem) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth()) {
         Text(
             text =
                 stringResource(

@@ -4,61 +4,98 @@
 
 package app.elorafox.browser.menu
 
-import android.content.Context
-import android.graphics.Color as AndroidColor
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
+import android.app.Activity
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager.LayoutParams
 import androidx.activity.ComponentDialog
-import androidx.annotation.RequiresApi
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import java.util.function.Consumer
+import androidx.compose.ui.unit.round
+import androidx.core.view.WindowCompat
+import app.elorafox.browser.ui.EloraBackdrop
+import app.elorafox.browser.ui.EloraGrain
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.mozilla.fenix.R
 
 private const val CORNER_DP = 24
-private const val MARGIN_DP = 4
 private const val MIN_WIDTH_DP = 244
 private const val MAX_WIDTH_DP = 320
 private const val SCREEN_WIDTH_SHARE = 0.6f
-private const val BLUR_DP = 24
 
-private const val FROSTED_ALPHA = 0.72f
+/** Room around the panel, inside its window, for the shadow and for the little bounce when it opens. */
+private const val MARGIN_DP = 8
+private const val SHADOW_DP = 6
+
+/** Keeps the toolbar, with the menu button, visible next to the open menu. */
+private const val TOOLBAR_DP = 52
+
+/** How long the menu waits for the picture behind it, so that it is frosted from the start. */
+private const val BACKDROP_WAIT_MS = 100L
+
+/** How much of the menu's color covers the blur. It goes up only where the text would be hard to read. */
+private const val CLEAR_ALPHA = 0.5f
+private const val MAX_ALPHA = 0.8f
+private const val ALPHA_STEP = 0.05f
+private const val READABLE_CONTRAST = 5.5f
 private const val SOLID_ALPHA = 1f
 private const val BORDER_ALPHA = 0.08f
+
+private const val CLOSED_SCALE = 0.8f
+private const val OPEN_DAMPING = 0.65f
+private const val OPEN_STIFFNESS = 700f
 
 /**
  * ELORAFOX: the window of the three-dots menu, a panel in the corner where the menu button is.
  *
- * The window is exactly as big as the panel, so on Android 12 and later the system can blur whatever is behind it, web
- * pages included. Phones may not support that or switch it off, to save battery for example.
- *
+ * @param activity The activity with the page that the menu opens over.
  * @param isAtBottom Whether the toolbar, and so the menu button, is at the bottom of the screen.
  */
-class EloraMenuDialog(context: Context, private val isAtBottom: Boolean) :
-    ComponentDialog(context, R.style.EloraMenuDialog) {
+class EloraMenuDialog(private val activity: Activity, val isAtBottom: Boolean) :
+    ComponentDialog(activity, R.style.EloraMenuDialog) {
 
-    /** Whether the system is blurring what is behind the menu right now. */
-    var isBlurred by mutableStateOf(false)
+    /** The blurred picture of what is behind the menu, once it is ready. */
+    var backdrop by mutableStateOf<EloraBackdrop?>(null)
         private set
-
-    private var blurListener: Consumer<Boolean>? = null
 
     init {
         setCanceledOnTouchOutside(true)
@@ -71,49 +108,17 @@ class EloraMenuDialog(context: Context, private val isAtBottom: Boolean) :
         val screenWidthDp = context.resources.configuration.screenWidthDp
         val widthDp = (screenWidthDp * SCREEN_WIDTH_SHARE).coerceIn(MIN_WIDTH_DP.toFloat(), MAX_WIDTH_DP.toFloat())
 
-        window.setLayout((widthDp * density).toInt(), LayoutParams.WRAP_CONTENT)
+        window.setLayout(((widthDp + 2 * MARGIN_DP) * density).toInt(), LayoutParams.WRAP_CONTENT)
         window.setGravity((if (isAtBottom) Gravity.BOTTOM else Gravity.TOP) or Gravity.END)
+        window.attributes = window.attributes.apply { y = (TOOLBAR_DP * density).toInt() }
+        // The panel opens with its own animation, see EloraMenuPanel
         window.setWindowAnimations(
             if (isAtBottom) R.style.EloraMenuAnimation_Bottom else R.style.EloraMenuAnimation_Top
         )
-        window.attributes =
-            window.attributes.apply {
-                x = (MARGIN_DP * density).toInt()
-                y = (MARGIN_DP * density).toInt()
-            }
-        // Invisible, but the system takes the corners of the blurred area from it
-        window.setBackgroundDrawable(
-            GradientDrawable().apply {
-                setColor(AndroidColor.TRANSPARENT)
-                cornerRadius = CORNER_DP * density
-            }
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.setBackgroundBlurRadius((BLUR_DP * density).toInt())
-        }
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) watchBlur()
-    }
-
-    override fun onDetachedFromWindow() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stopWatchingBlur()
-        super.onDetachedFromWindow()
-    }
-
-    @RequiresApi(Build.VERSION_CODES.S)
-    private fun watchBlur() {
-        val listener = Consumer<Boolean> { isBlurred = it }
-        blurListener = listener
-        window?.windowManager?.addCrossWindowBlurEnabledListener(listener)
-    }
-
-    @RequiresApi(Build.VERSION_CODES.S)
-    private fun stopWatchingBlur() {
-        blurListener?.let { window?.windowManager?.removeCrossWindowBlurEnabledListener(it) }
-        blurListener = null
+        // Keep the status bar's icons as they are over the page
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
+            WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars
+        if (backdrop == null) EloraBackdrop.capture(activity.window) { backdrop = it }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -127,21 +132,90 @@ class EloraMenuDialog(context: Context, private val isAtBottom: Boolean) :
 }
 
 /**
- * ELORAFOX: the frosted panel around the three-dots menu.
+ * ELORAFOX: the frosted panel around the three-dots menu. It springs out of the corner with the menu button.
  *
- * @param isBlurred Whether the page behind is blurred. If not, the panel is solid to stay readable.
+ * @param dialog The menu's window. Without it, the panel is solid.
  */
 @Composable
-fun EloraMenuPanel(isBlurred: Boolean, snackbarHostState: SnackbarHostState, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(CORNER_DP.dp)
-    val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier.fillMaxWidth()
-            .clip(shape)
-            .background(colors.surfaceContainerHigh.copy(alpha = if (isBlurred) FROSTED_ALPHA else SOLID_ALPHA))
-            .border(1.dp, colors.onSurface.copy(alpha = BORDER_ALPHA), shape)
-    ) {
-        content()
-        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostState, content: @Composable () -> Unit) {
+    val scale = remember { Animatable(CLOSED_SCALE) }
+    val alpha = remember { Animatable(0f) }
+    var isOpening by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (dialog != null) {
+            withTimeoutOrNull(BACKDROP_WAIT_MS) { snapshotFlow { dialog.backdrop }.first { it != null } }
+        }
+        isOpening = true
+        launch { scale.animateTo(1f, spring(OPEN_DAMPING, OPEN_STIFFNESS)) }
+        alpha.animateTo(1f, spring(stiffness = Spring.StiffnessMedium))
     }
+
+    val backdrop = dialog?.backdrop
+    val colors = MaterialTheme.colorScheme
+    var place by remember { mutableStateOf(IntOffset.Zero) } // of the panel, on the screen
+    var panelSize by remember { mutableStateOf(IntSize.Zero) }
+    val tint by
+        animateFloatAsState(
+            targetValue =
+                remember(backdrop, place, panelSize, colors) {
+                    val behind = backdrop?.averageColor(IntRect(place, panelSize))
+                    if (behind == null) SOLID_ALPHA else glassAlpha(colors.surfaceContainerHigh, behind, colors.onSurface)
+                },
+            animationSpec = if (isOpening) spring() else snap(),
+            label = "frost",
+        )
+    val view = LocalView.current
+    val shape = RoundedCornerShape(CORNER_DP.dp)
+    val corner =
+        TransformOrigin(
+            pivotFractionX = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else 0f,
+            pivotFractionY = if (dialog?.isAtBottom == true) 1f else 0f,
+        )
+
+    Box(
+        Modifier.padding(MARGIN_DP.dp).fillMaxWidth().onGloballyPositioned {
+            val window = IntArray(2).also(view::getLocationOnScreen)
+            panelSize = it.size
+            place = it.positionInRoot().round() + IntOffset(window[0], window[1])
+        }
+    ) {
+        Box(
+            Modifier.fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = scale.value
+                    scaleY = scale.value
+                    this.alpha = alpha.value
+                    transformOrigin = corner
+                }
+                .shadow(SHADOW_DP.dp, shape)
+                .clip(shape)
+                .drawBehind {
+                    if (backdrop != null) {
+                        drawImage(backdrop.image, dstOffset = backdrop.origin - place, dstSize = backdrop.size)
+                    }
+                    drawRect(colors.surfaceContainerHigh.copy(alpha = tint))
+                    if (backdrop != null) drawRect(EloraGrain)
+                }
+                .border(1.dp, colors.onSurface.copy(alpha = BORDER_ALPHA), shape)
+        ) {
+            content()
+            SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+/** The clearest [glass] over [behind] on which [text] is still easy to read. */
+private fun glassAlpha(glass: Color, behind: Color, text: Color): Float {
+    var alpha = CLEAR_ALPHA
+    while (alpha < MAX_ALPHA && contrast(text, glass.copy(alpha = alpha).compositeOver(behind)) < READABLE_CONTRAST) {
+        alpha += ALPHA_STEP
+    }
+    return alpha.coerceAtMost(MAX_ALPHA)
+}
+
+@Suppress("MagicNumber") // from the WCAG definition of contrast
+private fun contrast(one: Color, other: Color): Float {
+    val first = one.luminance() + 0.05f
+    val second = other.luminance() + 0.05f
+    return maxOf(first, second) / minOf(first, second)
 }

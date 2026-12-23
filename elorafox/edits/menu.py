@@ -141,7 +141,7 @@ class MenuFragment : DialogFragment() {
             maxHeight = calculateMenuSheetHeight()
         }
     }
-""", """        return EloraMenuDialog(requireContext(), isAtBottom = requireContext().isToolbarAtBottom())
+""", """        return EloraMenuDialog(requireActivity(), isAtBottom = requireContext().isToolbarAtBottom())
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -183,7 +183,7 @@ class MenuFragment : DialogFragment() {
                     )
                 }
 """, """                EloraMenuPanel(
-                    isBlurred = (dialog as? EloraMenuDialog)?.isBlurred == true,
+                    dialog = dialog as? EloraMenuDialog,
                     snackbarHostState = snackbarHostState,
                 ) {
                     Menu(

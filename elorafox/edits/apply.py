@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+import home_design  # noqa: E402
 import homepage  # noqa: E402
 import menu  # noqa: E402
 import modes  # noqa: E402
@@ -18,7 +19,7 @@ import protection  # noqa: E402
 import settings  # noqa: E402
 import toolbar  # noqa: E402
 
-MODULES = (toolbar, homepage, settings, protection, menu, modes)
+MODULES = (toolbar, homepage, settings, protection, menu, modes, home_design)
 
 
 def main():

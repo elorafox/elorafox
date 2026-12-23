@@ -15,6 +15,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+import accents  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 
 # --- Palette: Material 3 roles, plus Firefox's own extra roles ----------------
@@ -195,10 +198,18 @@ def typography(text):
 
 
 def acorn_theme(text):
-    if "eloraTypography" in text:
-        return text
-    return sub1(r"( +)shapes = AcornShapes,\n", r"\1shapes = AcornShapes,\n\1typography = eloraTypography,\n",
-                text, "MaterialTheme shapes")
+    if "eloraTypography" not in text:
+        text = sub1(r"( +)shapes = AcornShapes,\n", r"\1shapes = AcornShapes,\n\1typography = eloraTypography,\n",
+                    text, "MaterialTheme shapes")
+    if "withEloraAccent" not in text:
+        # The accent color chosen in Settings, see accents.py
+        text = sub1(r"    ProvideAcornTokens\(\n        colors = colors,\n",
+                    "    val accentScheme = colorScheme.withEloraAccent()\n    ProvideAcornTokens(\n"
+                    "        colors = colors.withEloraAccent(colorScheme),\n", text, "AcornTheme colors")
+        text = sub1(r"            colorScheme = colorScheme,\n            shapes",
+                    "            colorScheme = accentScheme,\n            shapes", text, "MaterialTheme colors")
+        text = sub1(r"handleColor = colorScheme\.primary", "handleColor = accentScheme.primary", text, "handle color")
+    return text
 
 
 def gradients(text):
@@ -308,6 +319,7 @@ def main():
     edit(res / "values/styles.xml", xml_styles)
     edit(android / "fenix/app/nimbus.fml.yaml", nimbus)
     fonts(base)
+    accents.write(theme, res, LIGHT, DARK, OLED)
 
 
 if __name__ == "__main__":

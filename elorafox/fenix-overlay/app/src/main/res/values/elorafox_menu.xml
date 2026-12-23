@@ -3,7 +3,6 @@
 <resources>
     <style name="EloraMenuDialog" parent="@android:style/Theme.Material.Dialog.NoActionBar">
         <item name="android:windowIsFloating">true</item>
-        <!-- Needed for the blur behind the menu -->
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowElevation">0dp</item>
@@ -14,12 +13,12 @@
     </style>
 
     <style name="EloraMenuAnimation.Top" parent="">
-        <item name="android:windowEnterAnimation">@anim/elora_menu_in_top</item>
-        <item name="android:windowExitAnimation">@anim/elora_menu_out</item>
+        <item name="android:windowExitAnimation">@anim/elora_menu_out_top</item>
     </style>
 
     <style name="EloraMenuAnimation.Bottom" parent="">
-        <item name="android:windowEnterAnimation">@anim/elora_menu_in_bottom</item>
-        <item name="android:windowExitAnimation">@anim/elora_menu_out</item>
+        <item name="android:windowExitAnimation">@anim/elora_menu_out_bottom</item>
     </style>
+    <!-- Below the tile that adds a shortcut to the homepage -->
+    <string name="elora_home_add">Add</string>
 </resources>

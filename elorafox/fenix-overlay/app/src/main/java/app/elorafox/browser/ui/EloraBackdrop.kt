@@ -1,0 +1,184 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+package app.elorafox.browser.ui
+
+import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
+import android.graphics.Rect
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.SurfaceView
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
+
+/** The picture is made this much smaller, which already blurs it and makes the rest fast. */
+private const val SHRINK = 8
+
+/** Three passes of this radius on the small picture look like a 24dp blur on the screen. */
+private const val BLUR_RADIUS_DP = 24f
+private const val BLUR_PASSES = 3
+private const val RADIUS_TO_BOX = 0.58f
+
+private const val OPAQUE_BLACK = 0xFF000000.toInt()
+
+/**
+ * ELORAFOX: a blurred picture of everything a window shows, web page included, to draw behind frosted panels.
+ *
+ * Android can blur behind a window itself, but phones often have that switched off. This works on all of them.
+ *
+ * @property origin Where the window starts on the screen, in pixels.
+ * @property size The size of the window, in pixels.
+ */
+class EloraBackdrop
+private constructor(private val picture: Bitmap, val origin: IntOffset, val size: IntSize) {
+    val image: ImageBitmap = picture.asImageBitmap()
+
+    /** The average color of the picture in [area], which is in pixels of the screen, or null outside of it. */
+    fun averageColor(area: IntRect): Color? {
+        val place = area.translate(-origin)
+        val left = (place.left / SHRINK).coerceIn(0, picture.width)
+        val top = (place.top / SHRINK).coerceIn(0, picture.height)
+        val right = (place.right / SHRINK).coerceIn(left, picture.width)
+        val bottom = (place.bottom / SHRINK).coerceIn(top, picture.height)
+        val count = (right - left) * (bottom - top)
+        if (count == 0) return null
+        val pixels = IntArray(count)
+        picture.getPixels(pixels, 0, right - left, left, top, right - left, bottom - top)
+        return Color(
+            red = pixels.sumOf { AndroidColor.red(it) } / count,
+            green = pixels.sumOf { AndroidColor.green(it) } / count,
+            blue = pixels.sumOf { AndroidColor.blue(it) } / count,
+        )
+    }
+
+    companion object {
+        private val worker by lazy { Handler(HandlerThread("EloraBackdrop").apply { start() }.looper) }
+        private val main by lazy { Handler(Looper.getMainLooper()) }
+
+        /** Takes the picture of [window] and gives it to [onReady] on the main thread, or never if it can't be taken. */
+        fun capture(window: Window, onReady: (EloraBackdrop) -> Unit) {
+            val view = window.decorView
+            val size = IntSize(view.width, view.height)
+            if (size.width < SHRINK || size.height < SHRINK) return
+
+            val origin = IntArray(2).also(view::getLocationOnScreen)
+            val blur = BLUR_RADIUS_DP * view.resources.displayMetrics.density / SHRINK * RADIUS_TO_BOX
+            val pages = view.findSurfaces().map { surface ->
+                // Web pages are drawn on a surface of their own, which is a hole in the window's picture
+                val place = IntArray(2).also(surface::getLocationInWindow)
+                PagePicture(
+                    place = Rect(place[0], place[1], place[0] + surface.width, place[1] + surface.height),
+                    bitmap = createBitmap(surface.width / SHRINK, surface.height / SHRINK),
+                    surface = surface,
+                )
+            }
+
+            fun finish(windowPicture: Bitmap) {
+                val pixels = windowPicture.pixels()
+                pages.filter { it.isTaken }.forEach { it.fillHole(pixels, windowPicture.width, windowPicture.height) }
+                blur(pixels, windowPicture.width, windowPicture.height, blur.toInt().coerceAtLeast(1))
+                val blurred =
+                    Bitmap.createBitmap(pixels, windowPicture.width, windowPicture.height, Bitmap.Config.ARGB_8888)
+                val backdrop = EloraBackdrop(blurred, IntOffset(origin[0], origin[1]), size)
+                main.post { onReady(backdrop) }
+            }
+
+            fun takeWindow() {
+                val picture = createBitmap(size.width / SHRINK, size.height / SHRINK)
+                copy({ PixelCopy.request(window, picture, it, worker) }) { isTaken -> if (isTaken) finish(picture) }
+            }
+
+            fun takePage(index: Int) {
+                val page = pages.getOrNull(index) ?: return takeWindow()
+                copy({ PixelCopy.request(page.surface, page.bitmap, it, worker) }) { isTaken ->
+                    page.isTaken = isTaken
+                    takePage(index + 1)
+                }
+            }
+            takePage(0)
+        }
+
+        private fun copy(request: (PixelCopy.OnPixelCopyFinishedListener) -> Unit, onDone: (Boolean) -> Unit) {
+            try {
+                request { result -> onDone(result == PixelCopy.SUCCESS) }
+            } catch (_: IllegalArgumentException) {
+                onDone(false) // its surface is already gone
+            }
+        }
+
+        private fun View.findSurfaces(): List<SurfaceView> =
+            when {
+                !isShown -> emptyList()
+                this is SurfaceView -> listOfNotNull(takeIf { width >= SHRINK && height >= SHRINK && holder.surface.isValid })
+                this is ViewGroup -> (0 until childCount).flatMap { getChildAt(it).findSurfaces() }
+                else -> emptyList()
+            }
+    }
+}
+
+private class PagePicture(val place: Rect, val bitmap: Bitmap, val surface: SurfaceView) {
+    @Volatile var isTaken = false
+
+    /** Puts the page where [pixels], a picture of the window, has nothing. */
+    fun fillHole(pixels: IntArray, width: Int, height: Int) {
+        val page = bitmap.pixels()
+        val left = place.left / SHRINK
+        val top = place.top / SHRINK
+        for (y in maxOf(0, top) until minOf(height, top + bitmap.height)) {
+            for (x in maxOf(0, left) until minOf(width, left + bitmap.width)) {
+                val index = y * width + x
+                if (pixels[index] == 0 || pixels[index] == OPAQUE_BLACK) {
+                    pixels[index] = page[(y - top) * bitmap.width + x - left]
+                }
+            }
+        }
+    }
+}
+
+private fun Bitmap.pixels() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
+
+private fun blur(pixels: IntArray, width: Int, height: Int, radius: Int) {
+    val other = IntArray(pixels.size)
+    repeat(BLUR_PASSES) {
+        // Each step also swaps rows and columns, so two of them blur both ways and turn the picture back
+        blurRows(pixels, other, width, height, radius)
+        blurRows(other, pixels, height, width, radius)
+    }
+}
+
+/** Averages every pixel of [from] with its neighbours in the row and writes the result to [to], turned on its side. */
+@Suppress("MagicNumber")
+private fun blurRows(from: IntArray, to: IntArray, width: Int, height: Int, radius: Int) {
+    val count = 2 * radius + 1
+    for (y in 0 until height) {
+        val row = y * width
+        var red = 0
+        var green = 0
+        var blue = 0
+        fun add(x: Int, sign: Int) {
+            val pixel = from[row + x.coerceIn(0, width - 1)]
+            red += sign * (pixel shr 16 and 0xFF)
+            green += sign * (pixel shr 8 and 0xFF)
+            blue += sign * (pixel and 0xFF)
+        }
+        for (x in -radius..radius) add(x, 1)
+        for (x in 0 until width) {
+            to[x * height + y] =
+                OPAQUE_BLACK or (red / count shl 16) or (green / count shl 8) or (blue / count)
+            add(x + radius + 1, 1)
+            add(x - radius, -1)
+        }
+    }
+}

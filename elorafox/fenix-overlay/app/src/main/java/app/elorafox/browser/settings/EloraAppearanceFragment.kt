@@ -4,12 +4,17 @@
 
 package app.elorafox.browser.settings
 
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -40,11 +45,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import app.elorafox.browser.theme.EloraAccents
+import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.ui.icons.R as iconsR
+import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.hideToolbar
 import org.mozilla.fenix.ext.requireComponents
@@ -77,6 +87,9 @@ class EloraAppearanceFragment : Fragment() {
         ) {
             EloraSectionTitle(stringResource(R.string.preferences_theme), palette.accent)
             ThemeCard(settings, palette)
+
+            EloraSectionTitle(stringResource(R.string.elora_accent), palette.accent)
+            AccentCard(palette) { EloraAccents.choose(requireActivity() as HomeActivity, it) }
 
             EloraSectionTitle(stringResource(R.string.elora_toolbar_position), palette.accent)
             ToolbarPositionCard(settings, palette)
@@ -122,14 +135,19 @@ class EloraAppearanceFragment : Fragment() {
 
     @Composable
     private fun ThemeCard(settings: Settings, palette: EloraPalette) {
-        val current = Theme.current(settings)
+        var current by remember { mutableStateOf(Theme.current(settings)) }
         EloraCard {
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(palette.card).padding(14.dp)) {
                 EloraSegments(
                     choices = Theme.entries.map { it to stringResource(it.title) },
                     selected = current,
                     palette = palette,
-                    onSelect = { if (it != current) setTheme(it, settings.shouldUseOledTheme && it == Theme.Dark) },
+                    onSelect = {
+                        if (it != current) {
+                            current = it
+                            setTheme(it, isBlack = false)
+                        }
+                    },
                 )
             }
             if (current == Theme.Dark && settings.enableOledTheme) {
@@ -144,9 +162,15 @@ class EloraAppearanceFragment : Fragment() {
         }
     }
 
-    /** Saves the theme like Firefox's radio buttons do, then redraws the app and the open page with it. */
+    /**
+     * Saves the theme like Firefox's radio buttons do, then redraws the app and the open page if they will look
+     * different. Without a visible change, such as from light to system on a light phone, nothing should flicker.
+     */
     private fun setTheme(theme: Theme, isBlack: Boolean) {
         val settings = requireComponents.settings
+        val wasBlack = settings.shouldUseOledTheme
+        val wasDark = resources.configuration.isNight
+        val isDark = theme == Theme.Dark || (theme == Theme.System && Resources.getSystem().configuration.isNight)
         settings.preferences.edit {
             putBoolean(getString(R.string.pref_key_follow_device_theme), theme == Theme.System)
             putBoolean(getString(R.string.pref_key_light_theme), theme == Theme.Light)
@@ -154,11 +178,18 @@ class EloraAppearanceFragment : Fragment() {
             putBoolean(getString(R.string.pref_key_oled_theme), theme == Theme.Dark && isBlack)
             putBoolean(getString(R.string.pref_key_auto_battery_theme), false)
         }
+        // This redraws the app by itself when it changes between light and dark
         AppCompatDelegate.setDefaultNightMode(theme.nightMode)
-        requireActivity().recreate()
+        if (isDark == wasDark) {
+            if (isBlack != wasBlack) requireActivity().recreate()
+            return
+        }
         with(requireComponents.core) { engine.settings.preferredColorScheme = getPreferredColorScheme() }
         requireComponents.useCases.sessionUseCases.reload.invoke()
     }
+
+    private val Configuration.isNight
+        get() = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     private enum class Theme(@StringRes val title: Int, val nightMode: Int) {
         System(R.string.elora_theme_system, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM),
@@ -175,6 +206,56 @@ class EloraAppearanceFragment : Fragment() {
         }
     }
 }
+
+/** A dot for each accent color; the chosen one has a ring around it. */
+@Composable
+private fun AccentCard(palette: EloraPalette, onChoose: (EloraAccent) -> Unit) {
+    EloraCard {
+        Row(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(4.dp))
+                .background(palette.card)
+                .padding(horizontal = 10.dp, vertical = 12.dp)
+                .selectableGroup(),
+        ) {
+            EloraAccent.entries.forEach { accent ->
+                val isSelected = accent == EloraAccent.current
+                val name = stringResource(accent.title)
+                val ring by animateDpAsState(if (isSelected) 2.dp else 0.dp, label = "ring")
+                val dot by
+                    animateDpAsState(
+                        if (isSelected) 32.dp else 38.dp,
+                        spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                        label = "dot",
+                    )
+                Box(
+                    Modifier.weight(1f) // seven of them have to fit on a narrow phone
+                        .height(48.dp)
+                        .clip(CircleShape)
+                        .selectable(isSelected, role = Role.RadioButton, onClick = { onChoose(accent) })
+                        .semantics { contentDescription = name },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (ring > 0.dp) Box(Modifier.size(44.dp).border(ring, accent.dot, CircleShape))
+                    Box(Modifier.size(dot).background(accent.dot, CircleShape))
+                }
+            }
+        }
+    }
+}
+
+@get:StringRes
+private val EloraAccent.title: Int
+    get() =
+        when (this) {
+            EloraAccent.Purple -> R.string.elora_accent_purple
+            EloraAccent.Blue -> R.string.elora_accent_blue
+            EloraAccent.Green -> R.string.elora_accent_green
+            EloraAccent.Orange -> R.string.elora_accent_orange
+            EloraAccent.Pink -> R.string.elora_accent_pink
+            EloraAccent.Beige -> R.string.elora_accent_beige
+            EloraAccent.Gray -> R.string.elora_accent_gray
+        }
 
 @Composable
 private fun ToolbarPositionCard(settings: Settings, palette: EloraPalette) {

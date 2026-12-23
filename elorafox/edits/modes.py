@@ -29,7 +29,22 @@ EDITS = {
     var eloraAdvancedMode by
         booleanPreference(appContext.getPreferenceKey(R.string.pref_key_elora_advanced_mode), default = false)
 
+    /** ELORAFOX: the accent color, see EloraAccents. */
+    var eloraAccent by stringPreference(appContext.getPreferenceKey(R.string.pref_key_elora_accent), default = "purple")
+
     val shouldUseAutoBatteryTheme by
+"""),
+    ],
+    FENIX + "HomeActivity.kt": [
+        ("""        themeManager = createThemeManager()
+""", """        themeManager = createThemeManager()
+        app.elorafox.browser.theme.EloraAccents.load(this) // ELORAFOX
+"""),
+    ],
+    FENIX + "theme/ThemeManager.kt": [
+        ("""        activity.setTheme(currentThemeResource)
+""", """        activity.setTheme(currentThemeResource)
+        app.elorafox.browser.theme.EloraAccents.applyTo(activity, currentTheme) // ELORAFOX
 """),
     ],
     FENIX + "settings/CustomizationFragment.kt": [

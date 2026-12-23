@@ -7,10 +7,14 @@ package app.elorafox.browser.settings
 import android.os.Bundle
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -42,12 +46,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,18 +73,24 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
+import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private const val LIGHT_LUMINANCE = 0.5f
+private val HEADER_HEIGHT = 72.dp
 
-/** The light colors come from the design pictures; the dark, private and black ones follow the theme. */
+/** How strong the header's color is from the top of the screen to the header's lower edge. */
+internal val HEADER_FADE = listOf(0.95f, 0.85f, 0.6f, 0f)
+
+/** The light colors belong to the chosen accent; the dark, private and black ones follow the theme. */
 internal class EloraPalette(
     val header: Color,
     val sheet: Color,
@@ -84,17 +108,18 @@ internal class EloraPalette(
 internal fun eloraPalette(): EloraPalette {
     val scheme = MaterialTheme.colorScheme
     if (scheme.surface.luminance() > LIGHT_LUMINANCE) {
+        val page = EloraAccent.current.page
         return EloraPalette(
-            header = Color(0xFFE1ECFA),
-            sheet = Color(0xFFFAFBFD),
-            cardSheet = Color(0xFFF1F5FC),
+            header = page.header,
+            sheet = page.sheet,
+            cardSheet = page.cardSheet,
             card = Color.White,
-            highlight = Color(0xFFEAF2FD),
-            logoCircle = Color(0xFFD3E4FC),
-            iconCircle = Color(0xFFE6EFFC),
-            accent = Color(0xFF1A5BD0),
-            onAccent = Color.White,
-            divider = Color(0xFFE0E3E8),
+            highlight = page.highlight,
+            logoCircle = page.logoCircle,
+            iconCircle = page.iconCircle,
+            accent = scheme.primary,
+            onAccent = scheme.onPrimary,
+            divider = page.divider,
         )
     }
     fun tint(alpha: Float) = scheme.primaryContainer.copy(alpha = alpha).compositeOver(scheme.surface)
@@ -121,16 +146,21 @@ internal fun Fragment.openEloraPage(@IdRes from: Int, @IdRes destination: Int, s
         sectionId?.let { Bundle().apply { putString(EloraSettingsSection.ARGUMENT, it) } },
         navOptions {
             anim {
-                enter = R.anim.slide_in_right
-                exit = R.anim.slide_out_left
-                popEnter = R.anim.slide_in_left
-                popExit = R.anim.slide_out_right
+                enter = R.anim.elora_page_in
+                exit = R.anim.elora_page_out
+                popEnter = R.anim.elora_page_back_in
+                popExit = R.anim.elora_page_back_out
             }
         },
     )
 }
 
-/** ELORAFOX: a settings page: a colored header with the title, and a rounded sheet with the settings. */
+/**
+ * ELORAFOX: a settings page: a colored header with the title, and a rounded sheet with the settings.
+ *
+ * The header slides away with the page and comes back as soon as the page is scrolled up. A soft fade in the header's
+ * color stays behind the status bar.
+ */
 @Composable
 internal fun EloraPage(
     title: String,
@@ -139,15 +169,58 @@ internal fun EloraPage(
     sheet: Color = palette.cardSheet,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
+    val density = LocalDensity.current
+    val statusBar = WindowInsets.safeDrawing.getTop(density)
+    val headerHeight = with(density) { HEADER_HEIGHT.toPx() }
+    val scroll = rememberScrollState()
+    var headerOffset by remember { mutableFloatStateOf(0f) }
+    val slideHeader = remember(statusBar, headerHeight) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                val moved = headerOffset + consumed.y + available.y.coerceAtLeast(0f)
+                headerOffset = moved.coerceIn(-(headerHeight + statusBar), 0f)
+                return Offset.Zero
+            }
+        }
+    }
+
+    BoxWithConstraints(
         Modifier.fillMaxSize()
             .background(palette.header)
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            )
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .nestedScroll(slideHeader)
     ) {
+        val top = HEADER_HEIGHT + with(density) { statusBar.toDp() }
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+            Spacer(Modifier.height(top))
+            Column(
+                Modifier.fillMaxWidth()
+                    .heightIn(min = this@BoxWithConstraints.maxHeight - top)
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .background(sheet)
+            ) {
+                content()
+                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
+        }
+
+        // The fade stops at the status bar; it is only needed once something is scrolled under it
+        Box(
+            Modifier.fillMaxWidth()
+                .height(top)
+                .graphicsLayer {
+                    translationY = headerOffset.coerceAtLeast(-headerHeight)
+                    alpha = (scroll.value / headerHeight).coerceIn(0f, 1f)
+                }
+                .background(Brush.verticalGradient(HEADER_FADE.map { palette.header.copy(alpha = it) }))
+        )
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = 8.dp, end = 16.dp),
+            Modifier.fillMaxWidth()
+                .graphicsLayer { translationY = headerOffset }
+                .padding(top = top - HEADER_HEIGHT)
+                .height(HEADER_HEIGHT)
+                .padding(start = 8.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -165,16 +238,6 @@ internal fun EloraPage(
                 fontSize = 22.sp,
                 style = FirefoxTheme.typography.headline5,
             )
-        }
-        Column(
-            Modifier.fillMaxSize()
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(sheet)
-                .verticalScroll(rememberScrollState())
-        ) {
-            content()
-            Spacer(Modifier.height(16.dp))
-            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
     }
 }
@@ -285,7 +348,12 @@ internal fun EloraSwitchRow(
     }
 }
 
-/** A few choices next to each other in one pill, of which one is selected. */
+/** Springs for things that move and for things that only fade or change color, as in Material 3 Expressive. */
+internal fun <T> eloraMoveSpring() = spring<T>(dampingRatio = 0.8f, stiffness = 380f)
+
+internal fun <T> eloraFadeSpring() = spring<T>(stiffness = 1600f)
+
+/** A few choices next to each other in one pill. The selected one has a smaller pill behind it, which glides over. */
 @Composable
 internal fun <T> EloraSegments(
     choices: List<Pair<T, String>>,
@@ -296,21 +364,42 @@ internal fun <T> EloraSegments(
     selectedColor: Color = palette.accent,
     onSelectedColor: Color = palette.onAccent,
 ) {
+    val index = choices.indexOfFirst { it.first == selected }
+    val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), eloraMoveSpring(), label = "position")
+    val pillColor =
+        animateColorAsState(if (index < 0) Color.Transparent else selectedColor, eloraFadeSpring(), label = "pill")
     Row(
         modifier
             .fillMaxWidth()
             .clip(CircleShape)
             .background(palette.iconCircle)
             .padding(4.dp)
+            .drawBehind {
+                val gap = 4.dp.toPx()
+                val width = (size.width + gap) / choices.size - gap
+                val start = position.value * (width + gap)
+                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width - start else start
+                drawRoundRect(
+                    color = pillColor.value,
+                    topLeft = Offset(left, 0f),
+                    size = Size(width, size.height),
+                    cornerRadius = CornerRadius(size.height / 2),
+                )
+            }
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         choices.forEach { (value, label) ->
             val isSelected = value == selected
+            val textColor by
+                animateColorAsState(
+                    if (isSelected) onSelectedColor else MaterialTheme.colorScheme.onSurface,
+                    eloraFadeSpring(),
+                    label = "text",
+                )
             Box(
                 Modifier.weight(1f)
                     .clip(CircleShape)
-                    .background(if (isSelected) selectedColor else Color.Transparent)
                     .selectable(isSelected, role = Role.RadioButton, onClick = { onSelect(value) })
                     .heightIn(min = 44.dp)
                     .padding(horizontal = 8.dp),
@@ -318,7 +407,7 @@ internal fun <T> EloraSegments(
             ) {
                 Text(
                     text = label,
-                    color = if (isSelected) onSelectedColor else MaterialTheme.colorScheme.onSurface,
+                    color = textColor,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,

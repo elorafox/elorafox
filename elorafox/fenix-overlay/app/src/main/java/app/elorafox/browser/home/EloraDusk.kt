@@ -1,0 +1,144 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+package app.elorafox.browser.home
+
+import android.content.res.Resources
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import app.elorafox.browser.ui.EloraGrain
+import java.lang.ref.SoftReference
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.mozilla.fenix.R
+
+private const val GLASS_ALPHA = 0.3f
+private const val GLASS_BORDER_ALPHA = 0.28f
+private const val BACKDROP_TINT = 0.32f
+
+/** ELORAFOX: the shape of the homepage's shortcut tiles. */
+val EloraTileShape = RoundedCornerShape(18.dp)
+
+/** ELORAFOX: whether the mountain lake is behind the content, so that panels on it can be frosted glass. */
+val LocalEloraDusk = compositionLocalOf { false }
+
+/** The last big picture, so coming back to the homepage doesn't load it again. */
+private object DuskPicture {
+    private var key = 0
+    private var picture = SoftReference<ImageBitmap>(null)
+
+    fun cached(newKey: Int): ImageBitmap? = picture.get()?.takeIf { key == newKey }
+
+    suspend fun load(resources: Resources, newKey: Int): ImageBitmap? =
+        withContext(Dispatchers.IO) { BitmapFactory.decodeResource(resources, R.drawable.elora_dusk)?.asImageBitmap() }
+            ?.also {
+                key = newKey
+                picture = SoftReference(it)
+            }
+}
+
+/** ELORAFOX: the homepage's background, a mountain lake at dusk. Until it is loaded, its tiny blurred copy shows. */
+@Composable
+fun EloraDuskBackground(modifier: Modifier = Modifier) {
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
+    val key = 31 * configuration.uiMode + configuration.orientation
+    val blurred = ImageBitmap.imageResource(R.drawable.elora_dusk_blurred)
+    val cached = remember(key) { DuskPicture.cached(key) }
+    val picture by produceState(cached, key) { if (value == null) value = DuskPicture.load(resources, key) }
+    val fade by animateFloatAsState(if (picture == null) 0f else 1f, label = "dusk")
+
+    Box(
+        modifier.fillMaxSize().drawBehind {
+            if (fade < 1f) drawDusk(blurred, size)
+            picture?.let { drawDusk(it, size, alpha = fade) }
+        }
+    )
+}
+
+/**
+ * ELORAFOX: frosted glass: shows the blurred background behind this element.
+ *
+ * @param color The color of the glass. Where the lake isn't behind it, this is simply the background.
+ */
+@Composable
+fun Modifier.eloraGlass(shape: Shape, color: Color): Modifier {
+    if (!LocalEloraDusk.current) return clip(shape).background(color)
+
+    val blurred = ImageBitmap.imageResource(R.drawable.elora_dusk_blurred)
+    var place by remember { mutableStateOf(Offset.Zero) }
+    var screen by remember { mutableStateOf(Size.Zero) }
+    return onGloballyPositioned {
+            place = it.positionInRoot()
+            screen = it.findRootCoordinates().size.toSize()
+        }
+        .clip(shape)
+        .drawBehind {
+            drawDusk(blurred, screen, -place)
+            drawRect(color.copy(alpha = GLASS_ALPHA))
+            drawRect(EloraGrain)
+        }
+        .border(1.dp, Color.White.copy(alpha = GLASS_BORDER_ALPHA), shape)
+}
+
+/** ELORAFOX: the blurred lake as the background of a whole screen, calm enough to put anything on. */
+@Composable
+fun Modifier.eloraDuskBackdrop(color: Color): Modifier {
+    val blurred = ImageBitmap.imageResource(R.drawable.elora_dusk_blurred)
+    return drawBehind {
+        drawDusk(blurred, size)
+        drawRect(color.copy(alpha = BACKDROP_TINT))
+        drawRect(EloraGrain)
+    }
+}
+
+/** Fills [area] with [image] like a wallpaper: centered, on the bottom edge, and cropped where it doesn't fit. */
+private fun DrawScope.drawDusk(image: ImageBitmap, area: Size, offset: Offset = Offset.Zero, alpha: Float = 1f) {
+    val scale = maxOf(area.width / image.width, area.height / image.height)
+    val width = image.width * scale
+    val height = image.height * scale
+    drawImage(
+        image,
+        dstOffset =
+            IntOffset(
+                ((area.width - width) / 2 + offset.x).roundToInt(),
+                (area.height - height + offset.y).roundToInt(),
+            ),
+        dstSize = IntSize(width.roundToInt(), height.roundToInt()),
+        alpha = alpha,
+    )
+}

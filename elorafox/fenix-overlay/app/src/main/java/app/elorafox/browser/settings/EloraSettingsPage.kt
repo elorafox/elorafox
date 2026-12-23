@@ -10,20 +10,22 @@ import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewOutlineProvider
-import android.widget.LinearLayout
+import android.widget.FrameLayout
 import androidx.annotation.ColorInt
 import androidx.appcompat.R as appcompatR
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -31,6 +33,7 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroupAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.R as materialR
+import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.support.ktx.android.content.getColorFromAttr
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
@@ -41,6 +44,7 @@ private const val BOTTOM_SPACE_DP = 16
 private const val SHEET_CORNER_DP = 28
 private const val TOOLBAR_HEIGHT_DP = 72
 private const val HEADER_TINT = 0.7f
+private const val OPAQUE = 255
 
 /** A preference that sits directly on the page instead of on a card. */
 interface EloraPlainPreference
@@ -65,20 +69,43 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
     val list = listView
     setDivider(null)
     list.clipToPadding = false
+    val topSpace = TOP_SPACE_DP.dp(context).toInt()
+    list.addItemDecoration(EloraSheetDecoration(colors.page, SHEET_CORNER_DP.dp(context), topSpace))
     list.addItemDecoration(EloraCardDecoration(context, colors.card))
 
-    content.setBackgroundColor(colors.page)
-    content.outlineProvider = SheetOutline(SHEET_CORNER_DP.dp(context).toInt())
-    content.clipToOutline = true
-
-    val page =
-        LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(colors.header)
-            addView(eloraToolbar(context, title, onSearch), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+    // The header slides away with the list and comes back as soon as the list is scrolled up, see EloraPage
+    val toolbar = eloraToolbar(context, title, onSearch)
+    val toolbarHeight = TOOLBAR_HEIGHT_DP.dp(context).toInt()
+    val fade =
+        View(context).apply {
+            background =
+                GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    HEADER_FADE.map { ColorUtils.setAlphaComponent(colors.header, (it * OPAQUE).toInt()) }.toIntArray(),
+                )
+            alpha = 0f
         }
-    val topSpace = TOP_SPACE_DP.dp(context).toInt()
+    val page =
+        FrameLayout(context).apply {
+            setBackgroundColor(colors.header)
+            addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(fade, FrameLayout.LayoutParams(MATCH_PARENT, toolbarHeight))
+            addView(toolbar, FrameLayout.LayoutParams(MATCH_PARENT, toolbarHeight))
+        }
+    list.addOnScrollListener(
+        object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val isAtTop = !recyclerView.canScrollVertically(-1)
+                val hidden = -toolbar.bottom.toFloat()
+                val offset = if (isAtTop) 0f else (toolbar.translationY - dy).coerceIn(hidden, 0f)
+                toolbar.translationY = offset
+                fade.translationY = offset.coerceAtLeast(-toolbarHeight.toFloat())
+                fade.alpha =
+                    if (isAtTop) 0f else (recyclerView.computeVerticalScrollOffset() / toolbarHeight.toFloat()).coerceIn(0f, 1f)
+            }
+        }
+    )
+
     val bottomSpace = BOTTOM_SPACE_DP.dp(context).toInt()
     ViewCompat.setOnApplyWindowInsetsListener(page) { view, insets ->
         val space =
@@ -87,8 +114,10 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
                     WindowInsetsCompat.Type.displayCutout() or
                     WindowInsetsCompat.Type.ime()
             )
-        view.updatePadding(left = space.left, top = space.top, right = space.right)
-        list.updatePadding(top = topSpace, bottom = space.bottom + bottomSpace)
+        view.updatePadding(left = space.left, right = space.right)
+        toolbar.updateLayoutParams<FrameLayout.LayoutParams> { topMargin = space.top }
+        fade.updateLayoutParams { height = space.top + toolbarHeight }
+        list.updatePadding(top = space.top + toolbarHeight + topSpace, bottom = space.bottom + bottomSpace)
         insets
     }
     page.doOnAttach { ViewCompat.requestApplyInsets(it) }
@@ -120,10 +149,21 @@ private fun PreferenceFragmentCompat.eloraToolbar(context: Context, title: CharS
         }
     }
 
-/** Rounds the top corners of the page's sheet: the bottom ones fall outside of it. */
-private class SheetOutline(private val corner: Int) : ViewOutlineProvider() {
-    override fun getOutline(view: View, outline: Outline) {
-        outline.setRoundRect(0, 0, view.width, view.height + corner, corner.toFloat())
+/** Draws the page's sheet behind the rows, with rounded top corners. It scrolls with the first row. */
+private class EloraSheetDecoration(@ColorInt color: Int, private val corner: Float, private val topSpace: Int) :
+    RecyclerView.ItemDecoration() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+        val first = parent.getChildAt(0)
+        val firstTop =
+            when {
+                first == null -> parent.paddingTop
+                parent.getChildAdapterPosition(first) > 0 -> 0
+                else -> first.top
+            }
+        val top = (firstTop - topSpace).toFloat().coerceAtLeast(-corner)
+        canvas.drawRoundRect(0f, top, parent.width.toFloat(), parent.height + corner, corner, corner, paint)
     }
 }
 
@@ -135,13 +175,13 @@ private class EloraPageColors(context: Context) {
     @ColorInt
     val header: Int =
         if (isLight) {
-            0xFFE1ECFA.toInt()
+            EloraAccent.current.page.header.toArgb()
         } else {
             ColorUtils.blendARGB(surface, context.getColorFromAttr(materialR.attr.colorPrimaryContainer), HEADER_TINT)
         }
 
     @ColorInt
-    val page: Int = if (isLight) 0xFFF1F5FC.toInt() else surface
+    val page: Int = if (isLight) EloraAccent.current.page.cardSheet.toArgb() else surface
 
     @ColorInt
     val card: Int = if (isLight) 0xFFFFFFFF.toInt() else context.getColorFromAttr(materialR.attr.colorSurfaceContainer)
@@ -215,9 +255,6 @@ private class EloraCardDecoration(context: Context, @ColorInt cardColor: Int) : 
         }
     }
 
-    private companion object {
-        const val OPAQUE = 255
-    }
 }
 
 private fun Int.dp(context: Context): Float = this * context.resources.displayMetrics.density

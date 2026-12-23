@@ -1,0 +1,268 @@
+"""ELORAFOX: the accent colors of Settings > Appearance. Used by apply_theme.py.
+
+Each accent is EloraFox's normal (blue) palette turned to another hue. Lightness stays the same, so text stays as
+readable as it was. The result is written twice, like the rest of the theme:
+  - EloraAccent.kt in android-components, for Compose
+  - elora_accents.xml in Fenix, colors and theme overlays for the older XML screens
+"""
+import math
+import re
+
+# name -> (dot in Settings, primary color in the light theme, how colorful the rest is)
+ACCENTS = {
+    "Purple": ("6B45B5", "6B45B5", 1.25),
+    "Blue": ("5589DE", "1A5BD0", 1.0),
+    "Green": ("5F8B63", "3A6E42", 1.0),
+    "Orange": ("FB8037", "A34A0C", 1.0),
+    "Pink": ("EC6387", "B02F5C", 1.1),
+    "Beige": ("C79A8D", "904A42", 1.0),
+    "Gray": ("85808F", "5E5A67", 0.25),
+}
+
+PLUM = {"6E4F7E", "F3DAFF", "3B2148", "E3BFF5", "3A2A45"}  # the tertiary colors in apply_theme.py
+
+# Light colors that are given instead of worked out. Beige: as measured in ArchiveTune.
+EXACT_LIGHT = {
+    "Beige": dict(background="FFF8F7", surface="FFF8F7", onBackground="231918", onSurface="231918",
+                  surfaceContainerLow="FFF0EE", surfaceContainer="FCEAE7", surfaceContainerHigh="F7E4E1",
+                  surfaceContainerHighest="F1DEDC", surfaceVariant="F1DEDC", surfaceDimVariant="F7E4E1",
+                  primaryContainer="FFDAD5", surfaceContainerSelected="FFDAD5"),
+}
+EXACT_PAGE = {"Beige": dict(header="F7E4E1", sheet="FFF8F7", cardSheet="FFF0EE", highlight="FCEAE7",
+                            logoCircle="FFDAD5", iconCircle="FCEAE7")}
+
+ACCENT_ROLES = ("primary onPrimary primaryContainer onPrimaryContainer inversePrimary secondary onSecondary "
+                "secondaryContainer onSecondaryContainer tertiary onTertiary tertiaryContainer onTertiaryContainer surfaceTint surfaceContainerSelected autofillText "
+                "selectedText").split()
+SURFACE_ROLES = ("background onBackground surface onSurface surfaceVariant onSurfaceVariant inverseSurface "
+                 "inverseOnSurface outline outlineVariant surfaceBright surfaceDim surfaceContainer "
+                 "surfaceContainerHigh surfaceContainerHighest surfaceContainerLow surfaceContainerLowest "
+                 "surfaceDimVariant sheetOutline").split()
+NOT_IN_COLOR_SCHEME = {"surfaceContainerSelected", "autofillText", "selectedText", "surfaceDimVariant", "sheetOutline"}
+
+# EloraFox's own settings pages in the light theme
+PAGE = dict(header="E1ECFA", sheet="FAFBFD", cardSheet="F1F5FC", highlight="EAF2FD", logoCircle="D3E4FC",
+            iconCircle="E6EFFC", divider="E0E3E8")
+
+# Compose name -> theme attribute, where it isn't just color + Name. None: the XML theme has no such attribute.
+ATTRIBUTES = {"inversePrimary": "colorPrimaryInverse", "inverseSurface": "colorSurfaceInverse",
+              "inverseOnSurface": "colorOnSurfaceInverse", "background": "android:colorBackground",
+              "surfaceTint": None, "surfaceDimVariant": None}
+
+
+def to_oklch(code):
+    channels = [int(code[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    r, g, b = (c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in channels)
+    l = (.4122214708 * r + .5363325363 * g + .0514459929 * b) ** (1 / 3)
+    m = (.2119034982 * r + .6806995451 * g + .1073969566 * b) ** (1 / 3)
+    s = (.0883024619 * r + .2817188376 * g + .6299787005 * b) ** (1 / 3)
+    a = 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s
+    b = .0259040371 * l + .7827717662 * m - .8086757660 * s
+    return .2104542553 * l + .7936177850 * m - .0040720468 * s, math.hypot(a, b), math.atan2(b, a)
+
+
+def from_oklch(lightness, chroma, hue):
+    """The color as RRGGBB, with less chroma if the screen can't show it."""
+    while True:
+        a, b = chroma * math.cos(hue), chroma * math.sin(hue)
+        l = (lightness + .3963377774 * a + .2158037573 * b) ** 3
+        m = (lightness - .1055613458 * a - .0638541728 * b) ** 3
+        s = (lightness - .0894841775 * a - 1.2914855480 * b) ** 3
+        rgb = (4.0767416621 * l - 3.3077115913 * m + .2309699292 * s,
+               -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s,
+               -.0041960863 * l - .7034186147 * m + 1.7076147010 * s)
+        if chroma < .001 or all(-.0005 <= c <= 1.0005 for c in rgb):
+            break
+        chroma *= .97
+    rgb = [min(1, max(0, c)) for c in rgb]
+    return "".join(f"{round(255 * (12.92 * c if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055)):02X}" for c in rgb)
+
+
+def turn(code, accent):
+    """[code] (RRGGBB or AARRGGBB) in the hue of [accent]. Plum, which marks Advanced mode, stays as far from it."""
+    _, primary, strength = ACCENTS[accent]
+    if accent == "Blue":
+        return code
+    lightness, chroma, hue = to_oklch(code[-6:])
+    shift = hue - to_oklch(ACCENTS["Blue"][1])[2] if code in PLUM else 0
+    return code[:-6] + from_oklch(lightness, chroma * strength, to_oklch(primary)[2] + shift)
+
+
+def palettes(accent, light, dark):
+    roles = ACCENT_ROLES + SURFACE_ROLES
+    day = {role: turn(light[role], accent) for role in roles}
+    day |= primary_in_use(ACCENTS[accent][1]) | EXACT_LIGHT.get(accent, {})
+    return day, {role: turn(dark[role], accent) for role in roles}
+
+
+def primary_in_use(primary):
+    return {"primary": primary, "surfaceTint": primary, "autofillText": "8C" + primary}
+
+
+def contrast(one, other):
+    def luminance(code):
+        r, g, b = (int(code[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        return sum(w * (c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4)
+                   for w, c in ((.2126, r), (.7152, g), (.0722, b)))
+    high, low = sorted((luminance(one), luminance(other)), reverse=True)
+    return (high + .05) / (low + .05)
+
+
+def check(accent, palette):
+    """Stops if text would be hard to read."""
+    for text, behind in (("onPrimary", "primary"), ("primary", "surface"), ("primary", "surfaceContainerHigh"),
+                         ("onPrimaryContainer", "primaryContainer"), ("onSecondaryContainer", "secondaryContainer"),
+                         ("onTertiary", "tertiary"), ("onTertiaryContainer", "tertiaryContainer"),
+                         ("tertiary", "surface"),
+                         ("onSurface", "surfaceContainerHighest"), ("onSurfaceVariant", "surfaceContainerHigh")):
+        ratio = contrast(palette[text], palette[behind])
+        if ratio < 4.5:
+            raise SystemExit(f"ERROR: accents.py: {accent}: {text} on {behind} has a contrast of only {ratio:.1f}")
+
+
+def color(code):
+    return f"Color(0x{code if len(code) == 8 else 'FF' + code})"
+
+
+def kotlin(light, dark, oled):
+    roles = ACCENT_ROLES + SURFACE_ROLES
+    entries = []
+    for accent, (dot, _, _) in ACCENTS.items():
+        day, night = palettes(accent, light, dark)
+        check(accent, day)
+        check(accent, night)
+
+        def tones(palette):
+            return "".join(f"                {role} = {color(palette[role])},\n" for role in roles)
+        pages = {name: turn(code, accent) for name, code in PAGE.items()} | EXACT_PAGE.get(accent, {})
+        page = "".join(f"                {name} = {color(code)},\n" for name, code in pages.items())
+        entries.append(f'''    {accent}(
+        id = "{accent.lower()}",
+        dot = {color(dot)},
+        page =
+            EloraPageTones(
+{page}            ),
+        light =
+            EloraTones(
+{tones(day)}            ),
+        dark =
+            EloraTones(
+{tones(night)}            ),
+    )''')
+
+    def copies(names):
+        return "".join(f"            {role} = tones.{role},\n" for role in names if role not in NOT_IN_COLOR_SCHEME)
+    extras = ("information onInformation informationContainer onInformationContainer success onSuccess successContainer "
+              "onSuccessContainer warning onWarning warningContainer onWarningContainer iconPrivate").split()
+    return f'''/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// ELORAFOX: written by elorafox/theme/accents.py. Change the colors there.
+
+package mozilla.components.compose.base.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+
+/** The colors of an accent in the light or the dark theme, named like the roles of Material 3. */
+class EloraTones(
+{"".join(f"    val {role}: Color,{chr(10)}" for role in roles)})
+
+/** The colors of EloraFox's own settings pages in the light theme. */
+class EloraPageTones(
+{"".join(f"    val {name}: Color,{chr(10)}" for name in PAGE)})
+
+/** An accent color that can be chosen in Settings. [dot] is how it looks there; [id] is how it is saved. */
+enum class EloraAccent(
+    val id: String,
+    val dot: Color,
+    val page: EloraPageTones,
+    val light: EloraTones,
+    val dark: EloraTones,
+) {{
+{("," + chr(10)).join(entries)};
+
+    companion object {{
+        /** The accent the app uses now. Everything drawn with Compose follows it at once. */
+        var current by mutableStateOf(Purple)
+
+        fun of(id: String): EloraAccent = entries.find {{ it.id == id }} ?: Purple
+    }}
+}}
+
+private val lightSurface = {color(light["surface"])}
+private val darkSurface = {color(dark["surface"])}
+private val blackSurface = {color(oled["surface"])}
+
+/** The current accent's colors for this scheme, or null if it keeps its own, like the one of private tabs. */
+private fun ColorScheme.accentTones(): EloraTones? =
+    when (surface) {{
+        lightSurface -> EloraAccent.current.light
+        darkSurface,
+        blackSurface -> EloraAccent.current.dark
+        else -> null
+    }}
+
+internal fun ColorScheme.withEloraAccent(): ColorScheme {{
+    val tones = accentTones() ?: return this
+    val accented =
+        copy(
+{copies(ACCENT_ROLES)}        )
+    // Pure black stays black
+    if (surface == blackSurface) return accented
+    return accented.copy(
+{copies(SURFACE_ROLES)}        )
+}}
+
+internal fun AcornColors.withEloraAccent(scheme: ColorScheme): AcornColors {{
+    val tones = scheme.accentTones() ?: return this
+    val isBlack = scheme.surface == blackSurface
+    return AcornColors(
+{"".join(f"        {name} = {name},{chr(10)}" for name in extras)}        surfaceContainerSelected = tones.surfaceContainerSelected,
+        autofillText = tones.autofillText,
+        selectedText = tones.selectedText,
+        surfaceDimVariant = if (isBlack) surfaceDimVariant else tones.surfaceDimVariant,
+        sheetOutline = if (isBlack) sheetOutline else tones.sheetOutline,
+    )
+}}
+'''
+
+
+def snake(name):
+    return re.sub(r"([A-Z])", r"_\1", name).lower()
+
+
+def attribute(role):
+    return ATTRIBUTES.get(role, "color" + role[0].upper() + role[1:])
+
+
+def xml(light, dark, night):
+    lines = ['<?xml version="1.0" encoding="utf-8"?>',
+             "<!-- ELORAFOX: written by elorafox/theme/accents.py. Change the colors there. -->", "<resources>"]
+    roles = [role for role in ACCENT_ROLES + SURFACE_ROLES if attribute(role)]
+    for accent in ACCENTS:
+        palette = palettes(accent, light, dark)[night]
+        for role in roles:
+            code = palette[role]
+            lines.append(f'    <color name="elora_{accent.lower()}_{snake(role)}">'
+                         f'#{code if len(code) == 8 else "FF" + code}</color>')
+    if not night:
+        for accent in ACCENTS:
+            for style, names in ((f"EloraAccent.{accent}", roles),
+                                 (f"EloraAccent.{accent}.Black", [r for r in roles if r in ACCENT_ROLES])):
+                lines.append(f'    <style name="{style}" parent="">')
+                lines += [f'        <item name="{attribute(role)}">@color/elora_{accent.lower()}_{snake(role)}</item>'
+                          for role in names]
+                lines.append("    </style>")
+    return "\n".join(lines + ["</resources>", ""])
+
+
+def write(compose_theme, res, light, dark, oled):
+    (compose_theme / "EloraAccent.kt").write_text(kotlin(light, dark, oled), encoding="utf-8")
+    for folder, night in (("values", False), ("values-night", True)):
+        (res / folder / "elora_accents.xml").write_text(xml(light, dark, night), encoding="utf-8")
+    print("Added accent colors")
