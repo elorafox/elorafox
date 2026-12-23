@@ -75,9 +75,9 @@ private const val OPAQUE = 255
 private val LocalBarColors = compositionLocalOf<ColorScheme?> { null }
 
 /**
- * ELORAFOX: gives the bar with the address and the buttons the same glass as the menu: frosted, with the colors of the
- * web page next to it. They follow the page when it is scrolled. The system's bar next to it, with the clock or the
- * navigation buttons, looks the same.
+ * ELORAFOX: gives the bar with the address and the buttons the same glass as the menu: frosted, showing the web page next
+ * to it, with text in the color of the whole page. Both follow the page when it is scrolled. The system's bar next to it,
+ * with the clock or the navigation buttons, looks the same.
  *
  * @param colors The colors of the bar without glass.
  * @param window The window that the bar is in.
@@ -102,7 +102,7 @@ fun EloraBar(
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val painter = remember { BarPainter() }
-    var backdrop by remember { mutableStateOf(LastPage.pictureFor(store)) }
+    var backdrop by remember { mutableStateOf(LastPage.pictureFor(store)?.also(EloraPageHue::follow)) }
     val isRemembered = remember { backdrop != null }
 
     if (isGlass) {
@@ -110,6 +110,7 @@ fun EloraBar(
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 followPage(store, engineView) { page ->
                     val new = view.takeEdgeOf(page, window, isAtBottom)
+                    if (new != null) EloraPageHue.follow(new)
                     if (new != null && backdrop?.isLike(new) != true) {
                         backdrop = new
                         LastPage.remember(store, new)
@@ -119,9 +120,10 @@ fun EloraBar(
         }
     }
 
+    val hue = EloraPageHue.value
     val glass =
-        remember(backdrop, colors, isGlass) {
-            backdrop?.takeIf { isGlass }?.let { it to EloraGlass.over(it.tones(), colors) }
+        remember(backdrop, hue, colors, isGlass) {
+            backdrop?.takeIf { isGlass }?.let { it to EloraGlass.over(it.tones(), hue, colors) }
         }
     val systemBar = remember(window, isAtBottom) { SystemBarGlass(window, painter, view, isAtBottom) }
     if (glass != null && coversSystemBar) {

@@ -109,9 +109,12 @@ private constructor(private val hue: Float, val hasLightText: Boolean, behind: E
     }
 
     companion object {
-        /** The clearest readable glass over [behind]. A page without any color gets the hue of the accent. */
-        fun over(behind: EloraBackdrop.Tones, scheme: ColorScheme): EloraGlass {
-            val hue = behind.hue ?: scheme.primary.hue()
+        /**
+         * The clearest readable glass over [behind], in the [pageHue]. A page without any color gets the hue of the
+         * accent.
+         */
+        fun over(behind: EloraBackdrop.Tones, pageHue: Float?, scheme: ColorScheme): EloraGlass {
+            val hue = pageHue ?: scheme.primary.hue()
             return EloraGlass(hue, hasLightText = scheme.onSurface.luminance() > HALF, behind)
         }
     }
@@ -141,6 +144,21 @@ internal class EloraPageGlass(val backdrop: EloraBackdrop, surface: Color, text:
 /** ELORAFOX: what was on the screen when the menu was opened, for the pages that open from it. Null without blur. */
 internal object EloraBehind {
     var backdrop: EloraBackdrop? by mutableStateOf(null)
+}
+
+/**
+ * ELORAFOX: the color of the page on the screen. The bar with the address and the menu are both in this one, although
+ * they are over different parts of the page. Whichever looked at the page last sets it.
+ */
+internal object EloraPageHue {
+    /** In degrees, or null if there is hardly any color. */
+    var value: Float? by mutableStateOf(null)
+        private set
+
+    /** Takes the hue of [page]. A tiny difference isn't worth a change. */
+    fun follow(page: EloraBackdrop) {
+        if (!value.isLikeHue(page.pageHue)) value = page.pageHue
+    }
 }
 
 /** Draws [glass] as the background of a whole page. */

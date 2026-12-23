@@ -42,6 +42,10 @@ private const val HARDLY_COLORFUL = 0.05
 /** Colors that differ by no more than this, out of 255, look the same. */
 private const val SAME_COLOR = 6
 
+/** Hues that differ by no more than this, in degrees, look the same. */
+private const val SAME_HUE = 10f
+private const val FULL_TURN = 360f
+
 private const val OPAQUE_BLACK = 0xFF000000.toInt()
 
 /**
@@ -52,9 +56,11 @@ private const val OPAQUE_BLACK = 0xFF000000.toInt()
  * @property picture The blurred picture, smaller than the window.
  * @property origin Where the window starts on the screen, in pixels.
  * @property size The size of the window, in pixels.
+ * @property pageHue The hue of all colors on the page together, in degrees, or null if there is hardly any color. The
+ *   picture itself may show only a part of the page.
  */
 class EloraBackdrop
-private constructor(internal val picture: Bitmap, val origin: IntOffset, val size: IntSize) {
+private constructor(internal val picture: Bitmap, val origin: IntOffset, val size: IntSize, val pageHue: Float?) {
     val image: ImageBitmap = picture.asImageBitmap()
 
     /**
@@ -62,9 +68,8 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
      *
      * @property darkest The darkest color, and [lightest] the lightest one. The outermost few percent don't count.
      * @property average All colors mixed.
-     * @property hue The hue of the colorful parts in degrees, or null if there is hardly any color.
      */
-    class Tones(val darkest: Color, val lightest: Color, val average: Color, val hue: Float?)
+    class Tones(val darkest: Color, val lightest: Color, val average: Color)
 
     /** The colors in [area], which is in pixels of the screen, or null outside of the picture. */
     fun tones(area: IntRect): Tones? {
@@ -91,15 +96,13 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
         val pixels = IntArray(width * height)
         picture.getPixels(pixels, 0, width, left, top, width, height)
         // The picture is blurred, so a few of its pixels say enough
-        val colors = pixels.filterIndexed { i, _ -> i % SAMPLE_STEP == 0 }.map { Color(it) }
+        val colors = pixels.someColors()
         val fromDark = colors.sortedBy { it.luminance() }
         val skipped = (fromDark.size * IGNORED_SHARE).toInt()
-        val colorfulness = colors.map { maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) }
         return Tones(
             darkest = fromDark[skipped],
             lightest = fromDark[fromDark.lastIndex - skipped],
             average = colors.mixed { 1f },
-            hue = if (colorfulness.average() < HARDLY_COLORFUL) null else colors.mixed { colorfulness[it] }.hue(),
         )
     }
 
@@ -128,8 +131,11 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
             fun finish(windowPicture: Bitmap) {
                 val pixels = windowPicture.pixels()
                 pages.filter { it.isTaken }.forEach { it.fillHole(pixels, windowPicture.width, windowPicture.height) }
+                // The same as for the bar, if there is a web page
+                val page = pages.filter { it.isTaken }.maxByOrNull { it.bitmap.height }
+                val hue = (page?.bitmap?.pixels() ?: pixels).hue()
                 val blurred = frosted(pixels, windowPicture.width, windowPicture.height, density)
-                val backdrop = EloraBackdrop(blurred, IntOffset(origin[0], origin[1]), size)
+                val backdrop = EloraBackdrop(blurred, IntOffset(origin[0], origin[1]), size, hue)
                 main.post { onReady(backdrop) }
             }
 
@@ -169,13 +175,17 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
             if (!area.intersect(0, 0, surface.width, surface.height) || area.height() < 2 * SHRINK) return onDone(null)
 
             val density = engineView.resources.displayMetrics.density
-            val picture = createBitmap(area.width() / SHRINK, area.height() / SHRINK)
-            copy({ PixelCopy.request(surface, area, picture, it, worker) }) { isTaken ->
+            // All of the page, for its hue
+            val page = createBitmap(surface.width / SHRINK, surface.height / SHRINK)
+            copy({ PixelCopy.request(surface, page, it, worker) }) { isTaken ->
                 val backdrop =
                     if (isTaken) {
-                        val pixels = picture.pixels().mirrored(picture.width)
-                        val blurred = frosted(pixels, picture.width, picture.height, density)
-                        EloraBackdrop(blurred, IntOffset.Zero, IntSize(area.width(), area.height()))
+                        val pagePixels = page.pixels()
+                        val rows = area.height() / SHRINK
+                        val first = (area.top / SHRINK).coerceAtMost(page.height - rows) * page.width
+                        val pixels = pagePixels.copyOfRange(first, first + rows * page.width).mirrored(page.width)
+                        val blurred = frosted(pixels, page.width, rows, density)
+                        EloraBackdrop(blurred, IntOffset.Zero, IntSize(area.width(), area.height()), pagePixels.hue())
                     } else {
                         null
                     }
@@ -199,6 +209,23 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
                 else -> emptyList()
             }
     }
+}
+
+/** A few of these pixels, enough to tell what the picture is like. */
+private fun IntArray.someColors(): List<Color> = filterIndexed { i, _ -> i % SAMPLE_STEP == 0 }.map { Color(it) }
+
+/** The hue of the colorful ones of these pixels together, in degrees, or null if there is hardly any color. */
+private fun IntArray.hue(): Float? {
+    val colors = someColors()
+    val colorfulness = colors.map { maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) }
+    return if (colorfulness.average() < HARDLY_COLORFUL) null else colors.mixed { colorfulness[it] }.hue()
+}
+
+/** Whether these hues, in degrees, look the same. Null is no color at all. */
+internal fun Float?.isLikeHue(other: Float?): Boolean {
+    if (this == null || other == null) return this == other
+    val difference = abs(this - other)
+    return minOf(difference, FULL_TURN - difference) <= SAME_HUE
 }
 
 /** The average of these colors, where [weight] says how much the color at an index counts. */

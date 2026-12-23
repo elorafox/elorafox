@@ -58,6 +58,7 @@ import androidx.core.view.WindowCompat
 import app.elorafox.browser.ui.EloraBackdrop
 import app.elorafox.browser.ui.EloraBehind
 import app.elorafox.browser.ui.EloraGlass
+import app.elorafox.browser.ui.EloraPageHue
 import app.elorafox.browser.ui.EloraGrain
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -141,6 +142,7 @@ class EloraMenuDialog(private val activity: Activity, val isAtBottom: Boolean) :
             !isBlurred -> EloraBehind.backdrop = null
             backdrop == null ->
                 EloraBackdrop.capture(activity.window) {
+                    EloraPageHue.follow(it)
                     backdrop = it
                     EloraBehind.backdrop = it
                 }
@@ -191,7 +193,9 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
                 bottom = windowPlace.bottom - room,
             )
         }
-    val glass = remember(backdrop, panel, colors) { backdrop?.tones(panel)?.let { EloraGlass.over(it, colors) } }
+    val hue = EloraPageHue.value
+    val glass =
+        remember(backdrop, panel, hue, colors) { backdrop?.tones(panel)?.let { EloraGlass.over(it, hue, colors) } }
     val glassColors = remember(glass, colors) { glass?.colorsFrom(colors) ?: colors }
     val film by
         animateColorAsState(
