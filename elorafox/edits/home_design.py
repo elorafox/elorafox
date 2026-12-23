@@ -135,6 +135,21 @@ import androidx.compose.ui.unit.sp
 """),
     ],
     TOP_SITES + "TopSites.kt": [
+        ("""            color = topSiteColors.titleTextColor,
+            textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = maxTitleLines,
+            style = FirefoxTheme.typography.caption.copy(fontWeight = FontWeight.W700),
+""", """            color = app.elorafox.browser.home.eloraLabelColor(topSiteColors.titleTextColor), // ELORAFOX
+            textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = maxTitleLines,
+            style =
+                FirefoxTheme.typography.caption.copy(
+                    fontWeight = FontWeight.W700,
+                    shadow = app.elorafox.browser.home.eloraLabelShadow(), // ELORAFOX
+                ),
+"""),
         ("""                .size(faviconCardSize),
         shape = CircleShape,
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
@@ -156,6 +171,26 @@ import app.elorafox.browser.home.eloraGlass
 """),
     ],
     TOP_SITES + "ui/AddShortcutItem.kt": [
+        ("""                    color = topSiteColors.titleTextColor,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    style = FirefoxTheme.typography.caption.copy(fontWeight = FontWeight.W700),
+""", """                    color = eloraLabelColor(topSiteColors.titleTextColor), // ELORAFOX
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    style =
+                        FirefoxTheme.typography.caption.copy(
+                            fontWeight = FontWeight.W700,
+                            shadow = eloraLabelShadow(), // ELORAFOX
+                        ),
+"""),
+        ("""import org.mozilla.fenix.home.topsites.TopSiteItemLayout
+""", """import app.elorafox.browser.home.eloraLabelColor
+import app.elorafox.browser.home.eloraLabelShadow
+import org.mozilla.fenix.home.topsites.TopSiteItemLayout
+"""),
         ("""                    text = stringResource(R.string.homepage_shortcuts_add_shortcut),
 """, """                    text = stringResource(R.string.elora_home_add), // ELORAFOX: the full text is cut off
 """),

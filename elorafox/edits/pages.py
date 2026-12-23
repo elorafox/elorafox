@@ -80,6 +80,10 @@ import app.elorafox.browser.settings.EloraPageTheme
         ("SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.tertiary)",
          "SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary)"),
     ],
+    COMPOSE_BASE + "button/Button.kt": [
+        ("    containerColor: Color = MaterialTheme.colorScheme.tertiary,\n",
+         "    containerColor: Color = MaterialTheme.colorScheme.primary, // ELORAFOX: the accent color\n"),
+    ],
     COMPOSE_BASE + "LinkText.kt": [
         ("linkTextColor: Color = MaterialTheme.colorScheme.tertiary", "linkTextColor: Color = MaterialTheme.colorScheme.primary"),
     ],

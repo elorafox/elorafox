@@ -16,6 +16,13 @@ EDITS = {
         hide_card("if-preference-doh"),
         hide_card("if-preferences"),
         hide_card("if-preference-updater"),
+        # What the page about the default browser says
+        ("              title: nova_onboarding_set_to_default_title_2\n",
+         "              title: elora_setup_default_title # ELORAFOX\n"),
+        ("              body: nova_onboarding_set_to_default_subtitle\n",
+         "              body: elora_setup_default_text # ELORAFOX\n"),
+        ("              image-res: nova_onboarding_set_to_default\n",
+         "              image-res: elora_welcome # ELORAFOX: EloraSetupCard.kt draws more around it\n"),
         # The welcome page shows the app's icon
         ("              image-res: nova_onboarding_tou\n", "              image-res: elora_welcome # ELORAFOX\n"),
     ],
@@ -28,6 +35,47 @@ EDITS = {
         if (!shouldShowOnboarding) {
             lifecycleScope.launch(IO) {
                 showFullscreenMessageIfNeeded(applicationContext)
+"""),
+    ],
+    # The setup's pages are frosted cards over the homepage's lake, see EloraSetupCard.kt
+    FENIX + "onboarding/view/OnboardingScreen.kt": [
+        ("""    val backgroundModifier =
+        if (isSolidBackground) {
+            Modifier.background(color = MaterialTheme.colorScheme.surfaceBright)
+        } else {
+            Modifier.paint(
+                painter = painterResource(R.drawable.nova_onboarding_background),
+                contentScale = ContentScale.Crop,
+            )
+        }
+
+    Box(modifier = Modifier.fillMaxSize().then(backgroundModifier))
+""", """    app.elorafox.browser.home.EloraDuskBackground() // ELORAFOX
+"""),
+        ("""private fun OnboardingBackground(isVisible: Boolean, isSolidBackground: Boolean) {
+""", """private fun OnboardingBackground(isVisible: Boolean) { // ELORAFOX
+"""),
+        ("""                ),
+            isSolidBackground = layout.isSmall,
+        )
+""", """                )
+        )
+"""),
+        ("""                    activeColor = MaterialTheme.colorScheme.primary,
+                    inactiveColor = MaterialTheme.colorScheme.outlineVariant,
+""", """                    activeColor = androidx.compose.ui.graphics.Color.White, // ELORAFOX
+                    inactiveColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.4f), // ELORAFOX
+"""),
+        ("""        OnboardingPageUiData.Type.SYNC_SIGN_IN -> OnboardingPage(state)
+""", """        OnboardingPageUiData.Type.SYNC_SIGN_IN -> app.elorafox.browser.setup.EloraSetupPage(state) // ELORAFOX
+"""),
+        ("""        OnboardingPageUiData.Type.TERMS_OF_SERVICE ->
+            TermsOfServiceOnboardingPage(
+                state,
+                termsOfServiceEventHandler,
+            )
+""", """        OnboardingPageUiData.Type.TERMS_OF_SERVICE ->
+            app.elorafox.browser.setup.EloraWelcomePage(state) // ELORAFOX
 """),
     ],
     # A page that leaves keeps its distance to the status bar, see EloraInsets.kt

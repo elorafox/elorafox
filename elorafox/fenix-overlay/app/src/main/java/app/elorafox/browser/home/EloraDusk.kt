@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -33,6 +34,7 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
@@ -49,6 +51,7 @@ import org.mozilla.fenix.R
 private const val GLASS_ALPHA = 0.16f
 private const val GLASS_BORDER_ALPHA = 0.28f
 private const val BACKDROP_TINT = 0.32f
+private const val LABEL_SHADOW_ALPHA = 0.7f
 
 /** ELORAFOX: the shape of the homepage's shortcut tiles. */
 val EloraTileShape = RoundedCornerShape(18.dp)
@@ -94,9 +97,10 @@ fun EloraDuskBackground(modifier: Modifier = Modifier) {
  * ELORAFOX: frosted glass: shows the blurred background behind this element.
  *
  * @param color The color of the glass. Where the lake isn't behind it, this is simply the background.
+ * @param cover How much of the lake the color hides, from 0 to 1.
  */
 @Composable
-fun Modifier.eloraGlass(shape: Shape, color: Color): Modifier {
+fun Modifier.eloraGlass(shape: Shape, color: Color, cover: Float = GLASS_ALPHA): Modifier {
     if (!LocalEloraDusk.current) return clip(shape).background(color)
 
     val blurred = ImageBitmap.imageResource(R.drawable.elora_dusk_blurred)
@@ -109,11 +113,24 @@ fun Modifier.eloraGlass(shape: Shape, color: Color): Modifier {
         .clip(shape)
         .drawBehind {
             drawDusk(blurred, screen, -place)
-            drawRect(color.copy(alpha = GLASS_ALPHA))
+            drawRect(color.copy(alpha = cover))
             drawRect(EloraGrain)
         }
         .border(1.dp, Color.White.copy(alpha = GLASS_BORDER_ALPHA), shape)
 }
+
+/** ELORAFOX: the color of a small text right on the lake, which has light and dark parts, or else just [color]. */
+@Composable
+fun eloraLabelColor(color: Color): Color = if (LocalEloraDusk.current) Color.White else color
+
+/** ELORAFOX: goes with [eloraLabelColor]: makes the text readable on the light parts of the lake, too. */
+@Composable
+fun eloraLabelShadow(): Shadow? =
+    if (LocalEloraDusk.current) {
+        Shadow(Color.Black.copy(alpha = LABEL_SHADOW_ALPHA), blurRadius = with(LocalDensity.current) { 4.dp.toPx() })
+    } else {
+        null
+    }
 
 /** ELORAFOX: the blurred lake as the background of a whole screen, calm enough to put anything on. */
 @Composable

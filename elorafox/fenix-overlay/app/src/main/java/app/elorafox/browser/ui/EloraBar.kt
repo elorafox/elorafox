@@ -4,11 +4,13 @@
 
 package app.elorafox.browser.ui
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.Window
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.core.graphics.createBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -62,7 +65,8 @@ import mozilla.components.concept.engine.EngineView
 import mozilla.components.support.ktx.android.content.isEdgeToEdgeDisabled
 import org.mozilla.fenix.theme.FirefoxTheme
 
-private const val FADE_MS = 300
+/** Nearly as long as the time between two looks while scrolling, so that the colors flow. */
+private const val FADE_MS = 500
 
 /** A page is looked at this long after it changed, again and again, as it may still be loading or moving. */
 private val AFTER_CHANGE_MS = listOf(60L, 300L, 700L, 1500L, 3000L)
@@ -259,7 +263,7 @@ private object LastPage {
 
 /** Draws the glass, and fades from one picture to the next. */
 private class BarPainter {
-    private class Layer(val backdrop: EloraBackdrop, val film: Int)
+    private class Layer(val picture: Bitmap, val film: Int)
 
     private var before: Layer? = null
     private var now: Layer? = null
@@ -273,9 +277,22 @@ private class BarPainter {
         get() = now == null
 
     fun show(backdrop: EloraBackdrop, film: Int) {
-        before = now
-        now = Layer(backdrop, film)
+        before = shown()
+        now = Layer(backdrop.picture, film)
         progress = 0f
+    }
+
+    /** What is on the screen now. In the middle of a fade, that is a mix of two pictures. */
+    private fun shown(): Layer? {
+        val from = before
+        val to = now
+        if (from == null || to == null || progress >= 1f) return to
+        val mix = createBitmap(to.picture.width, to.picture.height)
+        val place = Rect(0, 0, mix.width, mix.height)
+        val canvas = Canvas(mix)
+        from.draw(canvas, place, 1f)
+        to.draw(canvas, place, progress)
+        return Layer(mix, android.graphics.Color.TRANSPARENT)
     }
 
     /** Draws in [place], over the color [base]. */
@@ -291,10 +308,13 @@ private class BarPainter {
     }
 
     private fun Layer.draw(canvas: Canvas, place: Rect, share: Float) {
-        smooth.alpha = (share * OPAQUE).toInt()
-        canvas.drawBitmap(backdrop.picture, null, place, smooth)
-        val color = Color(film)
-        canvas.drawColor(color.copy(alpha = color.alpha * share).toArgb())
+        // The picture and its film fade as one. One after the other, a light page would shine through halfway
+        val bounds = RectF(place)
+        val saved = if (share < 1f) canvas.saveLayerAlpha(bounds, (share * OPAQUE).toInt()) else canvas.save()
+        canvas.drawBitmap(picture, null, bounds, smooth)
+        canvas.clipRect(place)
+        canvas.drawColor(film)
+        canvas.restoreToCount(saved)
     }
 }
 

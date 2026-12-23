@@ -202,7 +202,7 @@ def main():
     # Inside the app: the round icon in lists and settings, the icon on the welcome page, and the big pictures of the About page and the homepage
     render_svg(icon_svg(288, 'circle'), 288, 288, png, tmp)
     out('../main/res/drawable-nodpi/elora_logo.webp', png=png)
-    render_svg(icon_svg(640, 'rounded'), 640, 640, png, tmp)          # the welcome page
+    render_svg(icon_svg(640, 'circle'), 640, 640, png, tmp)          # the setup's pages
     out('../main/res/drawable-nodpi/elora_welcome.webp', png=png)
     render_svg(about_svg, 560, 660, png, tmp)
     out('../main/res/drawable-nodpi/elora_about.webp', png=png)
