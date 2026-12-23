@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.createBitmap
+import kotlin.math.abs
 
 /** The picture is made this much smaller, which already blurs it and makes the rest fast. */
 private const val SHRINK = 8
@@ -37,6 +38,9 @@ private const val COLOR_BOOST = 1.35f
 private const val SAMPLE_STEP = 17
 private const val IGNORED_SHARE = 0.08f
 private const val HARDLY_COLORFUL = 0.05
+
+/** Colors that differ by no more than this, out of 255, look the same. */
+private const val SAME_COLOR = 6
 
 private const val OPAQUE_BLACK = 0xFF000000.toInt()
 
@@ -72,6 +76,14 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
         return if (left == right || top == bottom) null else tonesIn(left, top, right - left, bottom - top)
     }
 
+    /** Whether [other] looks nearly the same, so that changing to it isn't worth it. */
+    internal fun isLike(other: EloraBackdrop): Boolean {
+        if (picture.width != other.picture.width || picture.height != other.picture.height) return false
+        val mine = picture.pixels()
+        val theirs = other.picture.pixels()
+        return mine.indices.step(SAMPLE_STEP).all { mine[it].isLike(theirs[it]) }
+    }
+
     /** The colors in the whole picture. */
     fun tones(): Tones = tonesIn(0, 0, picture.width, picture.height)
 
@@ -102,7 +114,7 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
             if (size.width < SHRINK || size.height < SHRINK) return
 
             val origin = IntArray(2).also(view::getLocationOnScreen)
-            val blur = BLUR_RADIUS_DP * view.resources.displayMetrics.density / SHRINK * RADIUS_TO_BOX
+            val density = view.resources.displayMetrics.density
             val pages = view.findSurfaces().map { surface ->
                 // Web pages are drawn on a surface of their own, which is a hole in the window's picture
                 val place = IntArray(2).also(surface::getLocationInWindow)
@@ -116,10 +128,7 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
             fun finish(windowPicture: Bitmap) {
                 val pixels = windowPicture.pixels()
                 pages.filter { it.isTaken }.forEach { it.fillHole(pixels, windowPicture.width, windowPicture.height) }
-                blur(pixels, windowPicture.width, windowPicture.height, blur.toInt().coerceAtLeast(1))
-                for (i in pixels.indices) pixels[i] = pixels[i].boosted()
-                val blurred =
-                    Bitmap.createBitmap(pixels, windowPicture.width, windowPicture.height, Bitmap.Config.ARGB_8888)
+                val blurred = frosted(pixels, windowPicture.width, windowPicture.height, density)
                 val backdrop = EloraBackdrop(blurred, IntOffset(origin[0], origin[1]), size)
                 main.post { onReady(backdrop) }
             }
@@ -137,6 +146,41 @@ private constructor(internal val picture: Bitmap, val origin: IntOffset, val siz
                 }
             }
             takePage(0)
+        }
+
+        /**
+         * Takes a picture of the web page in [engineView], from [edge] on and [height] high, for a bar next to it. It
+         * is mirrored, so that the bar has the page's colors right where they meet.
+         *
+         * @param edge Where the bar ends and the page begins, in pixels from the top of the window.
+         * @param isAtBottom Whether the bar is below the page.
+         * @param onDone Gets the picture on the main thread, or null if it can't be taken.
+         */
+        fun captureEdge(
+            engineView: View,
+            edge: Int,
+            height: Int,
+            isAtBottom: Boolean,
+            onDone: (EloraBackdrop?) -> Unit,
+        ) {
+            val surface = engineView.findSurfaces().firstOrNull() ?: return onDone(null)
+            val start = edge - IntArray(2).also(surface::getLocationInWindow)[1] - if (isAtBottom) height else 0
+            val area = Rect(0, start, surface.width, start + height)
+            if (!area.intersect(0, 0, surface.width, surface.height) || area.height() < 2 * SHRINK) return onDone(null)
+
+            val density = engineView.resources.displayMetrics.density
+            val picture = createBitmap(area.width() / SHRINK, area.height() / SHRINK)
+            copy({ PixelCopy.request(surface, area, picture, it, worker) }) { isTaken ->
+                val backdrop =
+                    if (isTaken) {
+                        val pixels = picture.pixels().mirrored(picture.width)
+                        val blurred = frosted(pixels, picture.width, picture.height, density)
+                        EloraBackdrop(blurred, IntOffset.Zero, IntSize(area.width(), area.height()))
+                    } else {
+                        null
+                    }
+                main.post { onDone(backdrop) }
+            }
         }
 
         private fun copy(request: (PixelCopy.OnPixelCopyFinishedListener) -> Unit, onDone: (Boolean) -> Unit) {
@@ -194,6 +238,17 @@ private class PagePicture(val place: Rect, val bitmap: Bitmap, val surface: Surf
 
 private fun Bitmap.pixels() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
 
+/** The same picture upside down. */
+private fun IntArray.mirrored(width: Int) = IntArray(size) { this[size - width - it / width * width + it % width] }
+
+/** Blurs [pixels], which is a picture made [SHRINK] times smaller, and brings its colors out. */
+private fun frosted(pixels: IntArray, width: Int, height: Int, density: Float): Bitmap {
+    val radius = BLUR_RADIUS_DP * density / SHRINK * RADIUS_TO_BOX
+    blur(pixels, width, height, radius.toInt().coerceAtLeast(1))
+    for (i in pixels.indices) pixels[i] = pixels[i].boosted()
+    return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+}
+
 private fun blur(pixels: IntArray, width: Int, height: Int, radius: Int) {
     val other = IntArray(pixels.size)
     repeat(BLUR_PASSES) {
@@ -227,6 +282,10 @@ private fun blurRows(from: IntArray, to: IntArray, width: Int, height: Int, radi
         }
     }
 }
+
+@Suppress("MagicNumber")
+private fun Int.isLike(other: Int): Boolean =
+    listOf(16, 8, 0).all { abs((this shr it and 0xFF) - (other shr it and 0xFF)) <= SAME_COLOR }
 
 @Suppress("MagicNumber")
 private fun Int.boosted(): Int {

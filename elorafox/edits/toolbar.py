@@ -210,6 +210,7 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
         ("""import androidx.compose.runtime.Composable
 """, """import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 """),
         ("""import androidx.compose.ui.platform.testTag
 """, """import androidx.compose.ui.platform.LocalConfiguration
@@ -223,6 +224,12 @@ private const val COMPACT_MIN_BUTTONS = 4
 private const val COMPACT_BUTTON_DP = 40
 private const val COMPACT_PAGE_BUTTON_DP = 36
 private const val REGULAR_BUTTON_DP = 48
+
+/** ELORAFOX: the color behind the address, where it isn't the one of the theme. */
+val LocalEloraAddressColor = compositionLocalOf<Color?> { null }
+"""),
+        ("""                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+""", """                                color = LocalEloraAddressColor.current ?: MaterialTheme.colorScheme.surfaceContainerHighest,
 """),
         ("""    Surface(color = backgroundColor) {
         Box(modifier = modifier.semantics { testTagsAsResourceId = true }) {
@@ -307,6 +314,35 @@ private const val REGULAR_BUTTON_DP = 48
         ("""import androidx.compose.ui.unit.Constraints
 """, """import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+"""),
+    ],
+    # --- The same glass as the menu, see EloraBar.kt ---
+    FENIX + "components/toolbar/BrowserToolbarComposable.kt": [
+        ("""                    MaterialTheme(colorScheme = colorScheme) {
+                        when (!shouldUseBottomToolbar) {
+""", """                    // ELORAFOX: frosted, with the colors of the page
+                    val isBlurred = remember { settings.eloraBlur }
+                    EloraBar(
+                        colors = colorScheme,
+                        window = activity.window,
+                        store = browserStore,
+                        engineView = { container.findViewInHierarchy { it is EngineView } as? EngineView },
+                        isGlass = isBlurred && customTabSession == null && !isSearching && !isSearchActive,
+                        isAtBottom = shouldUseBottomToolbar,
+                        coversSystemBar = !shouldUseBottomToolbar || navigationBarContent == null,
+                    ) {
+                        when (!shouldUseBottomToolbar) {
+"""),
+        ("""import androidx.core.view.isVisible
+""", """import androidx.core.view.isVisible
+import app.elorafox.browser.ui.EloraBar
+"""),
+    ],
+    FENIX + "browser/BaseBrowserFragment.kt": [
+        ("""        FirefoxTheme {
+            TabStrip(
+""", """        app.elorafox.browser.ui.EloraBarTheme { // ELORAFOX: on the bar's glass
+            TabStrip(
 """),
     ],
 }

@@ -61,9 +61,38 @@ import app.elorafox.browser.home.eloraGlass
     ],
     FENIX + "home/ui/WordmarkAndLogo.kt": [
         ("""private val LOGO_HEIGHT = 40.dp
-""", """private val LOGO_HEIGHT = 56.dp // ELORAFOX: bigger logo and name
+""", """// ELORAFOX: a big logo above the name, and a smaller one on a phone held sideways
+private val LOGO_HEIGHT = 144.dp
+private val LOW_LOGO_HEIGHT = 72.dp
+private const val LOW_SCREEN_DP = 480
 private val WORDMARK_SIZE = 28.sp
 """),
+        ("""    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+""", """    androidx.compose.foundation.layout.Column( // ELORAFOX
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+"""),
+        ("""            Modifier.height(LOGO_HEIGHT)
+""", """            Modifier.height(if (isLowScreen()) LOW_LOGO_HEIGHT else LOGO_HEIGHT)
+"""),
+        ("""                .padding(end = LOGO_PADDING),
+""", """                .padding(bottom = LOGO_PADDING),
+"""),
+        ("""@Composable
+internal fun Logo() {
+""", """@Composable
+private fun isLowScreen() = // ELORAFOX
+    androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < LOW_SCREEN_DP
+
+@Composable
+internal fun Logo() {
+"""),
+        ("""import androidx.compose.foundation.layout.Row
+""", ""),
         ("""    Image(
         modifier =
             Modifier.semantics {
@@ -87,6 +116,13 @@ private val WORDMARK_SIZE = 28.sp
         maxLines = 1,
         style = org.mozilla.fenix.theme.FirefoxTheme.typography.headline5,
     )
+"""),
+        ("""        painter = painterResource(getAttr(R.attr.fenixWordmarkLogo)),
+""", """        painter = painterResource(R.drawable.elora_about), // ELORAFOX: the fox and the moon
+"""),
+        ("""// ELORAFOX: the fox and the moon
+""", """// ELORAFOX: the fox and the moon
+        colorFilter = app.elorafox.browser.ui.eloraFoxFilter(), // ELORAFOX: in the accent color
 """),
         ("""import androidx.compose.ui.unit.dp
 """, """import androidx.compose.ui.unit.dp

@@ -98,7 +98,7 @@ GRADIENT = {
 
 # Single XML colors that are not Material roles: name -> (light, night)
 XML_EXTRA = {
-    "fx_mobile_splashscreen_background": ("F7F9FF", "0E1630"),
+    "fx_mobile_splashscreen_background": ("F8F5FF", "140C28"),
     "accent_normal_theme": ("3A5F94", "A8C8FF"),
     "prompt_login_edit_text_cursor_color_normal_theme": ("3A5F94", "A8C8FF"),
     "protections_dashboard_chip_text": ("1F3554", "D6E3FF"),

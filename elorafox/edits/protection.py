@@ -16,6 +16,8 @@ EDITS = {
         hide_card("if-preference-doh"),
         hide_card("if-preferences"),
         hide_card("if-preference-updater"),
+        # The welcome page shows the app's icon
+        ("              image-res: nova_onboarding_tou\n", "              image-res: elora_welcome # ELORAFOX\n"),
     ],
     FENIX + "HomeActivity.kt": [
         ("""        if (!shouldShowOnboarding) {

@@ -48,7 +48,7 @@ private const val LIGHT_LUMINANCE = 0.5
 private const val TOP_SPACE_DP = 10
 private const val BOTTOM_SPACE_DP = 16
 internal const val SHEET_CORNER_DP = 28
-private const val TOOLBAR_HEIGHT_DP = 72
+internal const val TOOLBAR_HEIGHT_DP = 72
 private const val HEADER_TINT = 0.7f
 private const val OPAQUE = 255
 
@@ -98,19 +98,22 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
             addView(fade, FrameLayout.LayoutParams(MATCH_PARENT, toolbarHeight))
             addView(toolbar, FrameLayout.LayoutParams(MATCH_PARENT, toolbarHeight))
         }
+    fun moveHeader(scrolledBy: Int) {
+        val isAtTop = !list.canScrollVertically(-1)
+        val offset = if (isAtTop) 0f else (toolbar.translationY - scrolledBy).coerceIn(-toolbar.bottom.toFloat(), 0f)
+        toolbar.translationY = offset
+        fade.translationY = offset.coerceAtLeast(-toolbarHeight.toFloat())
+        fade.alpha =
+            if (isAtTop) 0f else (list.computeVerticalScrollOffset() / toolbarHeight.toFloat()).coerceIn(0f, 1f)
+    }
     list.addOnScrollListener(
         object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                val isAtTop = !recyclerView.canScrollVertically(-1)
-                val hidden = -toolbar.bottom.toFloat()
-                val offset = if (isAtTop) 0f else (toolbar.translationY - dy).coerceIn(hidden, 0f)
-                toolbar.translationY = offset
-                fade.translationY = offset.coerceAtLeast(-toolbarHeight.toFloat())
-                fade.alpha =
-                    if (isAtTop) 0f else (recyclerView.computeVerticalScrollOffset() / toolbarHeight.toFloat()).coerceIn(0f, 1f)
-            }
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = moveHeader(dy)
         }
     )
+    // Rows that are hidden after the page has opened can bring the list back to its top without scrolling
+    list.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> moveHeader(0) }
+    list.isVerticalScrollBarEnabled = false
 
     val bottomSpace = BOTTOM_SPACE_DP.dp(context).toInt()
     // Before Android 13 the window may keep the insets for itself, so there must be room for the header without them too
@@ -271,7 +274,10 @@ internal class EloraCardDecoration(context: Context, @ColorInt cardColor: Int) :
         val adapter = adapter as? PreferenceGroupAdapter ?: return false
         if (position !in 0 until adapter.itemCount) return false
         val preference: Preference? = adapter.getItem(position)
-        return preference != null && preference !is PreferenceCategory && preference !is EloraPlainPreference
+        return preference != null &&
+            preference !is PreferenceCategory &&
+            preference !is EloraPlainPreference &&
+            preference.layoutResource != R.layout.preference_spacer
     }
 
     private class CardOutline(val isFirst: Boolean, val isLast: Boolean, private val corner: Float) :

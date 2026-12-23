@@ -1,0 +1,135 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+"""Firefox's own settings pages in EloraFox's design.
+
+Plain lists become an EloraPreferencePage, with EloraFox's header and cards. The others keep their layout and get
+EloraFox's background from EloraPageStyler.
+"""
+from paths import COMPOSE_BASE, FENIX, FENIX_RES
+
+LISTS = (
+    "AccessibilityFragment", "CustomizationFragment", "LinkSharingFragment", "OpenLinksInAppsFragment",
+    "PrivateBrowsingFragment", "RemoteImprovementsFragment", "RemoteSettingsServerFragment", "SyncDebugFragment",
+    "TabsSettingsFragment", "TrackingProtectionFragment", "account/AccountSettingsFragment",
+    "deletebrowsingdata/DeleteBrowsingDataOnQuitFragment", "downloads/DownloadsSettingsFragment",
+    "logins/fragment/SavedLoginsAuthFragment", "logins/fragment/SavedLoginsSettingFragment",
+    "search/DefaultSearchEngineFragment", "search/SearchEngineFragment",
+    "sitepermissions/SitePermissionsDetailsExceptionsFragment", "sitepermissions/SiteSettingsFragment",
+)
+OLD = "PreferenceFragmentCompat(), SystemInsetsPaddedFragment {\n"
+PAGE = "app.elorafox.browser.settings.EloraPreferencePage()"
+NEW = PAGE + " { // ELORAFOX: draws behind the system bars\n"
+
+EDITS = {FENIX + f"settings/{name}.kt": [(OLD, NEW)] for name in LISTS}
+EDITS |= {
+    FENIX + "settings/account/AccountProblemFragment.kt": [
+        ("PreferenceFragmentCompat(), AccountObserver, SystemInsetsPaddedFragment {\n",
+         PAGE + ", AccountObserver { // ELORAFOX: draws behind the system bars\n"),
+    ],
+    FENIX + "ext/Fragment.kt": [
+        ("""fun Fragment.showToolbar(title: String) {
+    (requireActivity() as AppCompatActivity).title = title
+    activity?.setNavigationIcon(iconsR.drawable.mozac_ic_back_24)
+    (activity as? NavHostActivity)?.getSupportActionBarAndInflateIfNecessary()?.show()
+""", """fun Fragment.showToolbar(title: String) {
+    if (showEloraTitle(title)) return // ELORAFOX: the page has its own header
+    (requireActivity() as AppCompatActivity).title = title
+    activity?.setNavigationIcon(iconsR.drawable.mozac_ic_back_24)
+    (activity as? NavHostActivity)?.getSupportActionBarAndInflateIfNecessary()?.show()
+    styleEloraHeader() // ELORAFOX
+"""),
+        ("""import androidx.activity.result.ActivityResult
+""", """import androidx.activity.result.ActivityResult
+import app.elorafox.browser.settings.showEloraTitle
+import app.elorafox.browser.settings.styleEloraHeader
+"""),
+    ],
+    FENIX + "ext/Activity.kt": [
+        ("""                setTint(getColorFromAttr(materialR.attr.colorOnSurface))
+            }
+        it.setHomeAsUpIndicator(navigationIcon)
+""", """                setTint(getColorFromAttr(androidx.appcompat.R.attr.colorPrimary)) // ELORAFOX: the accent color
+            }
+        it.setHomeAsUpIndicator(navigationIcon)
+"""),
+    ],
+    FENIX + "HomeActivity.kt": [
+        ("""        EdgeToEdgeFragmentLifecycleCallbacks.register(supportFragmentManager, window)
+""", """        EdgeToEdgeFragmentLifecycleCallbacks.register(supportFragmentManager, window)
+        // ELORAFOX: the frosted background of Firefox's settings pages
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            app.elorafox.browser.settings.EloraPageStyler(this),
+            true,
+        )
+"""),
+    ],
+    FENIX + "theme/FirefoxTheme.kt": [
+        ("""            gradients = gradients,
+            content = content,
+""", """            gradients = gradients,
+            content = { EloraPageTheme(content) }, // ELORAFOX
+"""),
+        ("""import androidx.compose.runtime.Composable
+""", """import androidx.compose.runtime.Composable
+import app.elorafox.browser.settings.EloraPageTheme
+"""),
+    ],
+    # The accent color, where Firefox has a second one that EloraFox keeps for Advanced mode
+    COMPOSE_BASE + "Switch.kt": [
+        ("SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.tertiary)",
+         "SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary)"),
+    ],
+    COMPOSE_BASE + "LinkText.kt": [
+        ("linkTextColor: Color = MaterialTheme.colorScheme.tertiary", "linkTextColor: Color = MaterialTheme.colorScheme.primary"),
+    ],
+    FENIX_RES + "values/styles.xml": [
+        ("""    <style name="AboutItemText" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:textColor">?attr/colorTertiary</item>
+""", """    <style name="AboutItemText" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:textColor">?attr/colorPrimary</item> <!-- ELORAFOX: the accent color -->
+"""),
+    ],
+    FENIX + "settings/about/AboutFragment.kt": [
+        ("""        setupDebugMenu(binding.wordmark, """, """        // ELORAFOX: the fox in the accent color
+        binding.wordmark.colorFilter = mozilla.components.compose.base.theme.EloraAccent.current.foxFilter()
+        setupDebugMenu(binding.wordmark, """),
+        ("""import org.mozilla.fenix.databinding.FragmentAboutBinding
+""", """import org.mozilla.fenix.databinding.FragmentAboutBinding
+import app.elorafox.browser.ui.foxFilter
+"""),
+    ],
+    FENIX_RES + "layout/fragment_about.xml": [
+        ("""            android:layout_height="@dimen/about_header_fenix_logo_height"
+""", """            android:layout_height="180dp"
+"""),
+        ("""            app:srcCompat="?fenixLogo"
+""", """            app:srcCompat="@drawable/elora_about"
+"""),
+    ],
+    FENIX_RES + "layout/checkbox_left_preference.xml": [
+        ("""    android:layout_marginBottom="8dp"
+    android:background="?android:selectableItemBackground"
+""", """    android:background="?android:selectableItemBackground"
+"""),
+    ],
+    # Every page slides in, whatever opens it
+    FENIX + "navigation/compat/MotionAwareFragmentNavigator.kt": [
+        ("""                navOptions
+            }
+
+        super.navigate(""", """                // ELORAFOX: every page slides in
+                withPageTransition(
+                    navOptions,
+                    from = state.backStack.value.lastOrNull()?.destination?.id,
+                    to = entries.last().destination.id,
+                )
+            }
+
+        super.navigate("""),
+        ("""import androidx.navigation.fragment.FragmentNavigator
+""", """import androidx.navigation.fragment.FragmentNavigator
+import app.elorafox.browser.navigation.withPageTransition
+"""),
+    ],
+}

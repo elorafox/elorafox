@@ -78,13 +78,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
-import androidx.navigation.navOptions
 import app.elorafox.browser.ui.EloraBehind
 import app.elorafox.browser.ui.EloraPageGlass
 import app.elorafox.browser.ui.eloraPageGlass
 import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.ui.icons.R as iconsR
-import org.mozilla.fenix.R
 import org.mozilla.fenix.theme.FirefoxTheme
 
 private const val LIGHT_LUMINANCE = 0.5f
@@ -173,14 +171,6 @@ internal fun Fragment.openEloraPage(@IdRes from: Int, @IdRes destination: Int, s
     navController.navigate(
         destination,
         sectionId?.let { Bundle().apply { putString(EloraSettingsSection.ARGUMENT, it) } },
-        navOptions {
-            anim {
-                enter = R.anim.elora_page_in
-                exit = R.anim.elora_page_out
-                popEnter = R.anim.slide_in_left
-                popExit = R.anim.slide_out_right
-            }
-        },
     )
 }
 

@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import app.elorafox.browser.ui.eloraFoxFilter
 import app.elorafox.browser.withInsetsInsideWindowPadding
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
@@ -286,9 +287,12 @@ private fun BrandCard(palette: EloraPalette) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Box(Modifier.size(66.dp).background(palette.logoCircle, CircleShape), contentAlignment = Alignment.Center) {
-            Image(painterResource(R.drawable.elora_logo), contentDescription = null, Modifier.size(46.dp))
-        }
+        Image(
+            painterResource(R.drawable.elora_logo),
+            contentDescription = null,
+            Modifier.size(66.dp),
+            colorFilter = eloraFoxFilter(),
+        )
         Column {
             Text(
                 text = stringResource(R.string.elora_settings_brand),

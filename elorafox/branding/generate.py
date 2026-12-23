@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Generate every EloraFox icon and logo from the Lumen fox mark.
+"""Generate every EloraFox icon and logo from the two fox drawings.
+
+Reads:
+  elorafox/branding/icon_fox.svg          the launcher icon's fox, crescent, moon and stars, without the sky
+  elorafox/branding/icon_monochrome.txt   its outline for themed icons
+  elorafox/branding/about.svg             the picture of the homepage and the About page
 
 Writes:
-  elorafox/branding/lumen.svg                      master mark (vector)
-  elorafox/fenix-overlay/app/src/release/...       Android launcher icons, wordmarks, banner
+  elorafox/branding/icon.svg                       the launcher icon with its sky (vector)
+  elorafox/fenix-overlay/app/src/release/...       Android launcher icons, wordmarks, banner (and src/main: the pictures in the app)
   patches/gecko-overlay/ironfox/branding/elorafox{,-nightly}/content/...   Gecko icons
 
 Each raster output takes its size from the IronFox file it replaces, so sizes
@@ -13,7 +18,7 @@ with --font).
 
 Usage:  python3 elorafox/branding/generate.py [--font /path/to/poppins.ttf]
 """
-import argparse, os, shutil, subprocess, tempfile
+import argparse, colorsys, os, re, shutil, subprocess, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))           # IronFox checkout
@@ -22,82 +27,85 @@ OUT_REL = os.path.join(ROOT, 'elorafox/fenix-overlay/app/src/release')
 GECKO = os.path.join(ROOT, 'patches/gecko-overlay/ironfox/branding')
 DEFAULT_FONT = os.path.abspath(os.path.join(ROOT, '..', 'ArchiveTune/app/src/main/res/font/poppins.ttf'))
 
-# ---- Brand colours
-NAVY = '#0E1630'          # launcher background
-PRIVATE_BG = '#2B1F44'    # private-browsing launcher background
-BODY_A, BODY_B = '#8FB0EA', '#2F4E82'
-EAR = '#243F6E'; MASK = '#EAF1FF'; EYE = '#FFE3A6'; NOSE = '#1B2A44'; STAR = '#FFF3D6'
+# ---- The drawings are blue. The app shows them in the purple of its theme; EloraFoxColors.kt makes the other colors of that
+BLUE_HUE, HUE, STRENGTH = 215, 258, .74
+def purple(text):
+    def change(match):
+        r, g, b = (int(match[1][i:i + 2], 16) / 255 for i in (0, 2, 4))
+        h, l, s = colorsys.rgb_to_hls(r, g, b)
+        if s < .04:
+            return match[0]
+        # The differences between the blues stay, a bit smaller
+        off = (h * 360 - BLUE_HUE + 180) % 360 - 180
+        rgb = colorsys.hls_to_rgb((HUE + off * .6) / 360 % 1, l, s * STRENGTH)
+        return '#' + ''.join(f'{round(c * 255):02X}' for c in rgb)
+    return re.sub(r'#([0-9a-fA-F]{6})\b', change, text)
 
-# ---- Lumen geometry (200 x 200 units)
-SIL = 'M100 182L60 144L34 100L40 18L86 62Q100 57 114 62L160 18L166 100L140 144Z'
-EARS = ['M46 32L48 80L78 62Z', 'M154 32L152 80L122 62Z']
-MASKP = 'M100 182L60 144L42 114Q74 114 92 136L100 148L108 136Q126 114 158 114L140 144Z'
-EYES = ['M66 102Q78 93 90 103Q78 107 66 102Z', 'M134 102Q122 93 110 103Q122 107 134 102Z']
-NOSEP = 'M93 171Q100 167 107 171L100 180Z'
-def sparkle(cx, cy, s):
-    return f'M{cx} {cy-s}Q{cx} {cy} {cx+s} {cy}Q{cx} {cy} {cx} {cy+s}Q{cx} {cy} {cx-s} {cy}Q{cx} {cy} {cx} {cy-s}Z'
-STARP = sparkle(100, 84, 12)
+# ---- icon_fox.svg (the launcher icon without its sky) and about.svg (homepage and About page)
+NAVY = purple('#02154F')          # behind the launcher icon where Android only takes a plain color
+SKY = tuple(purple(c) for c in ('#010E3C', '#02185A', '#0B3A86', '#2766C0', '#2A86D8'))          # start, middle, end, lower glow, moon glow
+PRIVATE_SKY = ('#050409', '#0B0813', '#1B1430', '#3A2C66', '#4A3A80')          # nearly black
+GLOWS = ((108, 100, 58, 3, .6), (73.4, 33.7, 27, 4, .75))              # x, y, radius, color, strength
+DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
-def mark_svg_body(glow=True):
-    o = [f'<defs><linearGradient id="body" x1="34" y1="18" x2="166" y2="182" gradientUnits="userSpaceOnUse">'
-         f'<stop offset="0" stop-color="{BODY_A}"/><stop offset="1" stop-color="{BODY_B}"/></linearGradient>'
-         f'<radialGradient id="glow"><stop offset="0" stop-color="{EYE}" stop-opacity="0.55"/><stop offset="1" stop-color="{EYE}" stop-opacity="0"/></radialGradient></defs>',
-         f'<path d="{SIL}" fill="url(#body)"/>']
-    o += [f'<path d="{d}" fill="{EAR}"/>' for d in EARS]
-    o.append(f'<path d="{MASKP}" fill="{MASK}"/>')
-    o += [f'<path d="{d}" fill="{EYE}"/>' for d in EYES]
-    o.append(f'<path d="{NOSEP}" fill="{NOSE}"/>')
-    if glow:
-        o.append('<circle cx="100" cy="84" r="22" fill="url(#glow)"/>')
-    o.append(f'<path d="{STARP}" fill="{STAR}"/>')
-    return ''.join(o)
+def drawing(name):
+    return purple(open(os.path.join(HERE, name)).read())
+def fox():
+    text = drawing('icon_fox.svg')
+    return text[text.index('>', text.index('<svg')) + 1:text.rindex('</svg>')]
 
-def mark_svg(size=200, pad=0.0, bg=None, shape=None):
-    """Mark on an optional background. pad = fraction of the canvas left empty on each side."""
-    s = 200 / (1 - 2 * pad) if pad else 200
-    off = (s - 200) / 2
-    back = ''
-    if bg:
-        if shape == 'circle':
-            back = f'<circle cx="{s/2}" cy="{s/2}" r="{s/2}" fill="{bg}"/>'
-        elif shape == 'rounded':
-            back = f'<rect width="{s}" height="{s}" rx="{s*0.18}" fill="{bg}"/>'
-        else:
-            back = f'<rect width="{s}" height="{s}" fill="{bg}"/>'
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {s} {s}">'
-            f'{back}<g transform="translate({off} {off})">{mark_svg_body()}</g></svg>')
+def icon_svg(size, shape='full', private=False):
+    """The launcher icon: 108 units with all of its sky, or what a launcher shows of it."""
+    c = PRIVATE_SKY if private else SKY
+    glows = ''.join(f'<radialGradient id="glow{n}"><stop offset="0" stop-color="{c[k]}" stop-opacity="{o}"/>'
+                    f'<stop offset=".35" stop-color="{c[k]}" stop-opacity="{o / 2:.2f}"/>'
+                    f'<stop offset="1" stop-color="{c[k]}" stop-opacity="0"/></radialGradient>'
+                    for n, (_, _, _, k, o) in enumerate(GLOWS))
+    clip = {'full': '<rect width="108" height="108"/>', 'circle': '<circle cx="54" cy="54" r="36"/>',
+            'rounded': '<rect x="18" y="18" width="72" height="72" rx="16"/>'}[shape]
+    box = '0 0 108 108' if shape == 'full' else '18 18 72 72'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="{box}"><defs>'
+            f'<linearGradient id="night" x2="1" y2="1"><stop offset="0" stop-color="{c[0]}"/><stop offset=".55" stop-color="{c[1]}"/>'
+            f'<stop offset="1" stop-color="{c[2]}"/></linearGradient>{glows}<clipPath id="shape">{clip}</clipPath></defs>'
+            '<g clip-path="url(#shape)"><rect width="108" height="108" fill="url(#night)"/>'
+            + ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#glow{n})"/>' for n, (x, y, r, _, _) in enumerate(GLOWS))
+            + fox() + '</g></svg>')
 
-# ---- Android vector drawables (108dp adaptive canvas)
-# Scale so the farthest point of the mark (the ear tips, ~101.6 units from its centre)
-# stays inside the 66dp safe circle (radius 33dp, with 1dp margin).
-VSCALE = 32 / 101.6
-VT = 54 - 100 * VSCALE
-def vector(paths, monochrome=False, scale=None):
-    # scale: how much of the picture the 200-unit logo fills; by default the launcher icons' safe area
-    VSCALE, VT = (globals()['VSCALE'], globals()['VT']) if scale is None else (scale * 108 / 200, (1 - scale) * 54)
-    head = ('<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated by elorafox/branding/generate.py: do not edit by hand -->\n'
-            '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    xmlns:aapt="http://schemas.android.com/aapt"\n'
-            f'    android:width="108dp"\n    android:height="108dp"\n    android:viewportWidth="108"\n    android:viewportHeight="108">\n'
-            f'  <group android:scaleX="{VSCALE}" android:scaleY="{VSCALE}" android:translateX="{VT:.2f}" android:translateY="{VT:.2f}">\n')
-    return head + paths + '  </group>\n</vector>\n'
-def vpath(d, color):
-    return f'    <path android:pathData="{d}" android:fillColor="{color}"/>\n'
-def vforeground(scale=None):
-    p = (f'    <path android:pathData="{SIL}">\n      <aapt:attr name="android:fillColor">\n'
-         f'        <gradient android:type="linear" android:startX="34" android:startY="18" android:endX="166" android:endY="182">\n'
-         f'          <item android:offset="0" android:color="{BODY_A}"/>\n          <item android:offset="1" android:color="{BODY_B}"/>\n'
-         '        </gradient>\n      </aapt:attr>\n    </path>\n')
-    p += ''.join(vpath(d, EAR) for d in EARS) + vpath(MASKP, MASK) + ''.join(vpath(d, EYE) for d in EYES) + vpath(NOSEP, NOSE)
-    p += ('    <path android:pathData="M78,84a22,22 0,1 0,44 0a22,22 0,1 0,-44 0">\n      <aapt:attr name="android:fillColor">\n'
-          '        <gradient android:type="radial" android:centerX="100" android:centerY="84" android:gradientRadius="22">\n'
-          '          <item android:offset="0" android:color="#8CFFE3A6"/>\n          <item android:offset="1" android:color="#00FFE3A6"/>\n'
-          '        </gradient>\n      </aapt:attr>\n    </path>\n')
-    p += vpath(STARP, STAR)
-    return vector(p, scale=scale)
+# ---- Android drawables
+XML = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated by elorafox/branding/generate.py: do not edit by hand -->\n'
+def vector(paths):
+    return (XML + '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    xmlns:aapt="http://schemas.android.com/aapt"\n'
+            '    android:width="108dp"\n    android:height="108dp"\n    android:viewportWidth="108"\n    android:viewportHeight="108">\n'
+            + paths + '</vector>\n')
+def alpha(color, o):
+    return f'#{round(o * 255):02X}{color[1:]}'
+def vsky(private=False):
+    c = PRIVATE_SKY if private else SKY
+    def item(offset, color):
+        return f'          <item android:offset="{offset}" android:color="{color}"/>\n'
+    def path(d, gradient, items):
+        return (f'  <path android:pathData="{d}">\n    <aapt:attr name="android:fillColor">\n        <gradient {gradient}>\n'
+                + items + '        </gradient>\n    </aapt:attr>\n  </path>\n')
+    p = path('M0,0h108v108h-108z', 'android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108"',
+             item(0, c[0]) + item(.55, c[1]) + item(1, c[2]))
+    for x, y, r, k, o in GLOWS:
+        p += path(f'M{x - r:g},{y}a{r},{r} 0,1 0,{2 * r} 0a{r},{r} 0,1 0,-{2 * r} 0',
+                  f'android:type="radial" android:centerX="{x}" android:centerY="{y}" android:gradientRadius="{r}"',
+                  item(0, alpha(c[k], o)) + item(.35, alpha(c[k], o / 2)) + item(1, alpha(c[k], 0)))
+    return vector(p)
 def vmonochrome():
-    # One colour; eyes and brow star are cut out so the face still reads in themed icons
-    d = SIL + EYES[0] + EYES[1] + STARP
-    return vector(f'    <path android:pathData="{d}" android:fillColor="#FFFFFFFF" android:fillType="evenOdd"/>\n', True)
+    # One color, for themed icons: the whole figure, with its light parts stronger. Lines: strength, path
+    p = ''
+    for line in open(os.path.join(HERE, 'icon_monochrome.txt')).read().splitlines():
+        strength, transform, d = line.split('|')
+        scale, x, y = transform.split()
+        p += (f'  <group android:scaleX="{scale}" android:scaleY="{scale}" android:translateX="{x}" android:translateY="{y}">\n'
+              f'    <path android:pathData="{d}" android:fillColor="#FFFFFFFF" android:fillAlpha="{strength}" android:fillType="evenOdd"/>\n  </group>\n')
+    return vector(p)
+def adaptive(sky):
+    return (XML + '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            f'  <background android:drawable="@drawable/{sky}"/>\n  <foreground android:drawable="@drawable/elora_icon_fox"/>\n'
+            '  <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>\n</adaptive-icon>\n')
 
 # ---- Rendering helpers
 def run(*a):
@@ -138,16 +146,39 @@ def main():
             save(png, dest)
         written.append(dest)
 
-    open(os.path.join(HERE, 'lumen.svg'), 'w').write(mark_svg(512) + '\n')
-
-    # Vector drawables and colours
-    fg = vforeground()
-    for rel in ['res/drawable/ic_launcher_foreground.xml', 'res/drawable/ic_launcher_private_foreground.xml', 'res/drawable/animated_splash_screen.xml']:
-        out(rel, fg)
+    # Launcher icon. The fox has too many shapes for a vector drawable, so Android gets it as pictures
+    fox_svg = drawing('icon_fox.svg')
+    about_svg = drawing('about.svg')
+    png = os.path.join(tmp, 'o.png')
+    for name, factor in DENSITIES.items():
+        render_svg(fox_svg, round(108 * factor), round(108 * factor), png, tmp)
+        out(f'res/drawable-{name}/elora_icon_fox.webp', png=png)
+    out('res/drawable/elora_icon_sky.xml', vsky())
+    out('res/drawable/elora_icon_private_sky.xml', vsky(private=True))
     out('res/drawable/ic_launcher_monochrome.xml', vmonochrome())
-    out('../main/res/drawable/elora_logo.xml', vforeground(scale=1))  # the main settings screen
+    for name in ('ic_launcher', 'ic_launcher_round'):
+        out(f'res/mipmap-anydpi-v26/{name}.xml', adaptive('elora_icon_sky'))
+    for name in ('ic_launcher_private', 'ic_launcher_private_round'):
+        out(f'res/mipmap-anydpi-v26/{name}.xml', adaptive('elora_icon_private_sky'))
+    for name in ('ic_launcher_foreground', 'ic_launcher_private_foreground', 'animated_splash_screen'):
+        out(f'res/drawable/{name}.xml', XML + '<bitmap xmlns:android="http://schemas.android.com/apk/res/android"\n'
+            '    android:gravity="fill"\n    android:src="@drawable/elora_icon_fox"/>\n')
+    # Inside the app: the round icon in lists and settings, the icon on the welcome page, and the big picture of the homepage and the About page
+    render_svg(icon_svg(288, 'circle'), 288, 288, png, tmp)
+    out('../main/res/drawable-nodpi/elora_logo.webp', png=png)
+    render_svg(icon_svg(640, 'rounded'), 640, 640, png, tmp)          # the welcome page
+    out('../main/res/drawable-nodpi/elora_welcome.webp', png=png)
+    render_svg(about_svg, 560, 660, png, tmp)
+    out('../main/res/drawable-nodpi/elora_about.webp', png=png)
+    # While the app starts: Android shows a circle of two thirds of this picture's width
+    render_svg(icon_svg(536, 'circle'), 536, 536, png, tmp)
+    run('convert', png, '-background', 'none', '-gravity', 'center', '-extent', '864x864', png)
+    out('../main/res/drawable-nodpi/elora_splash.webp', png=png)
+    out('../main/res/drawable/ic_splash_logo.xml', XML + '<bitmap xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:gravity="fill"\n    android:src="@drawable/elora_splash"/>\n')
+    open(os.path.join(HERE, 'icon.svg'), 'w').write(icon_svg(1024) + '\n')
     out('res/values/ic_launcher_background.xml', f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">{NAVY}</color>\n</resources>\n')
-    out('res/values/ic_launcher_private_background.xml', f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_private_background">{PRIVATE_BG}</color>\n</resources>\n')
+    out('res/values/ic_launcher_private_background.xml', f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_private_background">{PRIVATE_SKY[1]}</color>\n</resources>\n')
 
     # Raster files: one per IronFox file, same size
     for dirpath, _, files in os.walk(IF_REL):
@@ -160,21 +191,20 @@ def main():
             png = os.path.join(tmp, 'o.png')
             private = 'private' in f
             if f.startswith('ic_launcher'):
-                bg = PRIVATE_BG if private else NAVY
                 shape = 'circle' if 'round' in f else 'rounded'
-                render_svg(mark_svg(w, 0.17, bg, shape), w, h, png, tmp)
+                render_svg(icon_svg(w, shape, private), w, h, png, tmp)
             elif f.startswith('ic_wordmark_logo'):
-                render_svg(mark_svg(w, 0.06), w, h, png, tmp)
+                render_svg(icon_svg(w, 'circle'), w, h, png, tmp)
             elif f.startswith(('ic_logo_wordmark', 'ic_wordmark_text')):
                 png = text_png('EloraFox', w, int(h * 0.8), '#FFFFFF' if private else '#191C22', a.font, tmp, 't.png')
                 run('convert', png, '-background', 'none', '-gravity', 'west', '-extent', f'{w}x{h}', png)
             elif f == 'banner.png':
-                logo = os.path.join(tmp, 'l.png'); render_svg(mark_svg(int(h * 0.5)), int(h * 0.5), int(h * 0.5), logo, tmp)
+                logo = os.path.join(tmp, 'l.png'); render_svg(icon_svg(int(h * 0.5), 'circle'), int(h * 0.5), int(h * 0.5), logo, tmp)
                 txt = text_png('EloraFox', int(w * 0.5), int(h * 0.22), '#F0F3FA', a.font, tmp, 't.png')
                 run('convert', '-size', f'{w}x{h}', f'xc:{NAVY}', logo, '-geometry', f'+{int(w*0.11)}+{int(h*0.25)}', '-composite',
                     txt, '-geometry', f'+{int(w*0.11 + h*0.5 + w*0.04)}+{int(h*0.39)}', '-composite', png)
             elif f == 'fenix_search_widget.webp':
-                logo = os.path.join(tmp, 'l.png'); render_svg(mark_svg(int(h * 0.62)), int(h * 0.62), int(h * 0.62), logo, tmp)
+                logo = os.path.join(tmp, 'l.png'); render_svg(icon_svg(int(h * 0.62), 'circle'), int(h * 0.62), int(h * 0.62), logo, tmp)
                 txt = text_png('Search the web', int(w * 0.55), int(h * 0.34), '#5E6573', a.font, tmp, 't.png')
                 run('convert', '-size', f'{w}x{h}', 'xc:none', '-fill', '#FFFFFF', '-draw', f'roundrectangle 0,0 {w-1},{h-1} {h//2},{h//2}',
                     logo, '-geometry', f'+{int(h*0.25)}+{int(h*0.19)}', '-composite', txt, '-geometry', f'+{int(h*1.15)}+{int(h*0.33)}', '-composite', png)
@@ -190,14 +220,14 @@ def main():
             w, h = size_of(os.path.join(GECKO, 'ironfox', 'content', f))
             png = os.path.join(tmp, 'g.png')
             if f == 'about-if.png':
-                logo = os.path.join(tmp, 'l.png'); render_svg(mark_svg(h), h, h, logo, tmp)
+                logo = os.path.join(tmp, 'l.png'); render_svg(icon_svg(h, 'circle'), h, h, logo, tmp)
                 txt = text_png('EloraFox', w - h - 6, int(h * 0.42), '#191C22', a.font, tmp, 't.png')
                 run('convert', '-size', f'{w}x{h}', 'xc:none', logo, '-geometry', '+0+0', '-composite', txt, '-geometry', f'+{h+6}+{int(h*0.29)}', '-composite', png)
             else:
-                render_svg(mark_svg(w, 0.04 if w > 32 else 0.0), w, h, png, tmp)
+                render_svg(icon_svg(w, 'circle'), w, h, png, tmp)
             save(png, dest); written.append(dest)
         svg_dest = os.path.join(content, 'about-logo.svg')
-        open(svg_dest, 'w').write(mark_svg(512) + '\n'); written.append(svg_dest)
+        open(svg_dest, 'w').write(icon_svg(512, 'circle') + '\n'); written.append(svg_dest)
 
     shutil.rmtree(tmp)
     print(f'wrote {len(written)} files')

@@ -78,7 +78,7 @@
     <!-- Appearance -->
     <string name="pref_key_elora_accent" translatable="false">pref_key_elora_accent</string>
     <string name="pref_key_elora_blur" translatable="false">pref_key_elora_blur</string>
-    <string name="elora_blur">Blurred menus</string>
+    <string name="elora_blur">Blurred menus and toolbar</string>
     <string name="elora_blur_summary">Turn off if menus open slowly on your phone</string>
     <string name="elora_tab_bar">Tab bar</string>
     <string name="elora_tab_bar_show">Show open tabs</string>

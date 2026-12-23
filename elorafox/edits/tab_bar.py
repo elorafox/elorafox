@@ -129,6 +129,10 @@ EDITS = {
     # --- The homepage's icon in lists of tabs ---
     FENIX + "tabstray/ui/tabitems/TabGridTabItem.kt": [
         ("painter = painterResource(id = R.drawable.ic_firefox),", "painter = painterResource(id = R.drawable.elora_logo),"),
+        ("""R.drawable.elora_logo),
+""", """R.drawable.elora_logo),
+            colorFilter = app.elorafox.browser.ui.eloraFoxFilter(), // ELORAFOX
+"""),
     ],
     FENIX + "compose/ThumbnailImage.kt": [
         ("""        } else if (tabUrl == ABOUT_HOME_URL) {
@@ -138,8 +142,20 @@ EDITS = {
             Image(
                 painter = painterResource(id = R.drawable.elora_logo), // ELORAFOX
 """),
+        ("""R.drawable.elora_logo), // ELORAFOX
+""", """R.drawable.elora_logo), // ELORAFOX
+                colorFilter = app.elorafox.browser.ui.eloraFoxFilter(), // ELORAFOX
+"""),
     ],
     FENIX + "components/menu/MenuFragment.kt": [
         ("icon = MenuItemIconRes(R.drawable.ic_firefox),", "icon = MenuItemIconRes(R.drawable.elora_logo),"),
     ],
+    # --- IronFox's icon elsewhere ---
+    **{
+        FENIX + name: [("R.drawable.ic_firefox", "R.drawable.elora_logo")]
+        for name in (
+            "experiments/view/ResearchSurfaceSurvey.kt", "iconpicker/AppIcon.kt", "microsurvey/ui/MicrosurveyHeader.kt",
+            "microsurvey/ui/MicrosurveyRequestPrompt.kt", "termsofuse/ui/TermsOfUseBottomSheet.kt",
+        )
+    },
 }
