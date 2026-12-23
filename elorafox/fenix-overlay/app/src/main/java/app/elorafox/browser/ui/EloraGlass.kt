@@ -79,7 +79,7 @@ private constructor(private val hue: Float, val hasLightText: Boolean, behind: E
     }
 
     private fun Color.isReadable() =
-        contrastOf(this, color.copy(alpha = CLEAR_ALPHA).compositeOver(hardest)) >= READABLE_CONTRAST
+        contrastOf(this, color.copy(alpha = CLEAR_ALPHA).compositeOver(hardest), hasLightText) >= READABLE_CONTRAST
 
     /** The colors of [scheme], changed to go with this glass. */
     @Suppress("MagicNumber") // saturation and lightness
@@ -182,18 +182,20 @@ internal class EloraPageGlassDrawable(private val glass: EloraPageGlass) : Drawa
 
 /** [color] with just enough cover over [behind] to make [text] easy to read. */
 private fun clearestFilm(color: Color, behind: Color, text: Color, contrast: Float, clear: Float): Color {
+    val isLight = text.luminance() > color.luminance()
     var alpha = clear
-    while (alpha < MAX_ALPHA && contrastOf(text, color.copy(alpha = alpha).compositeOver(behind)) < contrast) {
+    while (alpha < MAX_ALPHA && contrastOf(text, color.copy(alpha = alpha).compositeOver(behind), isLight) < contrast) {
         alpha += ALPHA_STEP
     }
     return color.copy(alpha = alpha.coerceAtMost(MAX_ALPHA))
 }
 
+/** The contrast of [text], below 1 where a light text is on something even lighter, or a dark one on something darker. */
 @Suppress("MagicNumber") // from the WCAG definition of contrast
-private fun contrastOf(one: Color, other: Color): Float {
-    val first = one.luminance() + 0.05f
-    val second = other.luminance() + 0.05f
-    return maxOf(first, second) / minOf(first, second)
+private fun contrastOf(text: Color, behind: Color, isTextLight: Boolean): Float {
+    val ofText = text.luminance() + 0.05f
+    val ofBehind = behind.luminance() + 0.05f
+    return if (isTextLight) ofText / ofBehind else ofBehind / ofText
 }
 
 /** The hue in degrees. */

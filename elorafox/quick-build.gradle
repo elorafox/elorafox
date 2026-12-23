@@ -1,0 +1,6 @@
+// Used by quick-build.sh: leaves out Android's release check
+allprojects {
+    tasks.configureEach { task ->
+        if (task.name.startsWith("lintVital")) task.enabled = false
+    }
+}

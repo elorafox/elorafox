@@ -62,7 +62,7 @@ import app.elorafox.browser.home.eloraGlass
     FENIX + "home/ui/WordmarkAndLogo.kt": [
         ("""private val LOGO_HEIGHT = 40.dp
 """, """// ELORAFOX: a big logo above the name, and a smaller one on a phone held sideways
-private val LOGO_HEIGHT = 144.dp
+private val LOGO_HEIGHT = 160.dp
 private val LOW_LOGO_HEIGHT = 72.dp
 private const val LOW_SCREEN_DP = 480
 private val WORDMARK_SIZE = 28.sp
@@ -118,7 +118,7 @@ internal fun Logo() {
     )
 """),
         ("""        painter = painterResource(getAttr(R.attr.fenixWordmarkLogo)),
-""", """        painter = painterResource(R.drawable.elora_about), // ELORAFOX: the fox and the moon
+""", """        painter = painterResource(R.drawable.elora_home), // ELORAFOX: the fox and the moon
 """),
         ("""// ELORAFOX: the fox and the moon
 """, """// ELORAFOX: the fox and the moon

@@ -20,6 +20,9 @@ private val notPages =
             R.id.unlockPrivateTabsFragment,
         )
 
+/** Whether a destination is a page that slides, and not a web page, the homepage and the like. */
+internal fun isPage(@IdRes destination: Int) = destination !in notPages
+
 /**
  * ELORAFOX: lets every page, such as Settings and all of its pages, slide in from the side, and out again on the way
  * back, whatever opens it.
@@ -32,7 +35,7 @@ private val notPages =
  * @param to The page to open.
  */
 internal fun withPageTransition(options: NavOptions?, @IdRes from: Int?, @IdRes to: Int): NavOptions? {
-    if (from == null || to in notPages) return options
+    if (from == null || !isPage(to)) return options
     val builder = NavOptions.Builder()
     if (options != null) {
         builder

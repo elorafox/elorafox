@@ -24,6 +24,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.navigation.fragment.NavHostFragment
 import androidx.preference.PreferenceFragmentCompat
+import app.elorafox.browser.navigation.EloraHeaderSlide
 import app.elorafox.browser.ui.EloraPageGlassDrawable
 import com.google.android.material.R as materialR
 import mozilla.components.support.ktx.android.content.getColorFromAttr
@@ -34,6 +35,11 @@ import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 private const val HEADER_ELEVATION_DP = 8
 private const val HEADER_HEIGHT_DP = 56
 private const val HEADER_TITLE_MARGIN_DP = 16
+
+private const val ROWS_STILL_MS = 1000L
+
+/** Where Firefox keeps its history. */
+private const val LIBRARY_PACKAGE = "org.mozilla.fenix.library."
 
 /** Where Firefox keeps its settings pages. */
 private val SETTINGS_PACKAGES =
@@ -49,9 +55,16 @@ private val Fragment.isStyledPage: Boolean
 
 /** Puts EloraFox's frosted background behind Firefox's own settings pages and their header. */
 class EloraPageStyler(private val activity: AppCompatActivity) : FragmentManager.FragmentLifecycleCallbacks() {
+    private val headerSlide = EloraHeaderSlide(activity)
 
     override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
-        if (f.parentFragment !is NavHostFragment || !f.isStyledPage) return
+        if (f.parentFragment !is NavHostFragment) return
+        if (f is PreferenceFragmentCompat) f.keepRowsStillAtFirst()
+        if (f.javaClass.name.startsWith(LIBRARY_PACKAGE) && v.background == null) {
+            // Without it, what is behind shows through while the page slides
+            v.setBackgroundColor(v.context.getColorFromAttr(materialR.attr.colorSurface))
+        }
+        if (!f.isStyledPage) return
         val colors = EloraPageColors(v.context)
         v.background = EloraPageBackground(v, colors) { activity.supportActionBar?.isShowing == true }
         val list = (f as? PreferenceFragmentCompat)?.listView ?: return
@@ -62,8 +75,18 @@ class EloraPageStyler(private val activity: AppCompatActivity) : FragmentManager
     }
 
     override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
-        if (f.parentFragment is NavHostFragment) f.styleEloraHeader()
+        if (f.parentFragment !is NavHostFragment) return
+        f.styleEloraHeader()
+        headerSlide.onPageShown(f)
     }
+}
+
+/** Firefox hides some rows right after a page opens. The others move up at once then, not one after the other. */
+private fun PreferenceFragmentCompat.keepRowsStillAtFirst() {
+    val list = listView ?: return
+    val animator = list.itemAnimator ?: return
+    list.itemAnimator = null
+    list.postDelayed({ list.itemAnimator = animator }, ROWS_STILL_MS)
 }
 
 /** Makes Firefox's header and the space of the status bar a part of the page, or as they were for other pages. */
@@ -83,6 +106,8 @@ fun Fragment.styleEloraHeader() {
         view?.invalidate()
     } else {
         window.background = null
+        // A hidden header may still slide away, with its own look
+        if (activity.supportActionBar?.isShowing != true) return
         header?.setBackgroundColor(activity.getColorFromAttr(materialR.attr.colorSurface))
         header?.elevation = HEADER_ELEVATION_DP * density
         header?.minimumHeight = (HEADER_HEIGHT_DP * density).toInt()

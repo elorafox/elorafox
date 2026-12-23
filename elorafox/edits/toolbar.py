@@ -329,7 +329,8 @@ import androidx.compose.ui.unit.Dp
                         engineView = { container.findViewInHierarchy { it is EngineView } as? EngineView },
                         isGlass = isBlurred && customTabSession == null && !isSearching && !isSearchActive,
                         isAtBottom = shouldUseBottomToolbar,
-                        coversSystemBar = !shouldUseBottomToolbar || navigationBarContent == null,
+                        coversSystemBar =
+                            !shouldUseBottomToolbar || toolbarState.displayState.navigationActions.isEmpty(),
                     ) {
                         when (!shouldUseBottomToolbar) {
 """),

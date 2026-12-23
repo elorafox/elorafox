@@ -18,8 +18,8 @@ import mozilla.components.compose.base.theme.hueAndStrength
 private const val MAX_STRENGTH = 1.15f
 
 /**
- * ELORAFOX: turns the purple pictures of the fox (elora_logo and elora_about) into the color of this accent, or null if
- * they have it already.
+ * ELORAFOX: turns the purple pictures of the fox (elora_logo, elora_home and elora_about) into the color of this
+ * accent, or null if they have it already.
  */
 fun EloraAccent.foxFilter(): ColorMatrixColorFilter? {
     if (this == EloraAccent.Purple) return null
