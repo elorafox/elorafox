@@ -215,7 +215,7 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var prefersBrowserColorScheme by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_prefers_browser_color_scheme),
-      default = false,
+      default = true, // ELORAFOX: websites in the browser's theme
     )
 
   var prefersDarkColorScheme by
@@ -227,7 +227,7 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var prefersLightColorScheme by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_prefers_light_color_scheme),
-      default = true,
+      default = false, // ELORAFOX
     )
 
   var printEnabled by
