@@ -13,6 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 import fonts  # noqa: E402
 import home_design  # noqa: E402
+import home_search  # noqa: E402
 import homepage  # noqa: E402
 import menu  # noqa: E402
 import modes  # noqa: E402
@@ -22,7 +23,8 @@ import settings  # noqa: E402
 import tab_bar  # noqa: E402
 import toolbar  # noqa: E402
 
-MODULES = (toolbar, homepage, settings, protection, menu, modes, home_design, tab_bar, fonts, pages)
+MODULES = (toolbar, homepage, settings, protection, menu, modes, home_design, home_search, tab_bar, fonts,
+           pages)
 
 
 def main():

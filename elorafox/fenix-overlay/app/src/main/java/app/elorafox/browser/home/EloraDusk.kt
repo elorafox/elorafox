@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -85,6 +86,18 @@ private object DuskPicture {
             }
 }
 
+/** How high the screen is without a keyboard, for each width. The keyboard can shrink the window. */
+private object DuskArea {
+    private val heights = mutableMapOf<Float, Float>()
+
+    /** The place for the picture in a window of the size [window], so that the keyboard doesn't move it. */
+    fun of(window: Size): Size {
+        val height = maxOf(window.height, heights[window.width] ?: 0f)
+        heights[window.width] = height
+        return Size(window.width, height)
+    }
+}
+
 /**
  * ELORAFOX: the homepage's background, a mountain lake at dusk, or just black in the pure black theme.
  * Until the picture is loaded, its tiny blurred copy shows.
@@ -104,9 +117,10 @@ fun EloraDuskBackground(modifier: Modifier = Modifier) {
     val fade by animateFloatAsState(if (picture == null) 0f else 1f, label = "dusk")
 
     Box(
-        modifier.fillMaxSize().drawBehind {
-            if (fade < 1f) drawDusk(blurred, size)
-            picture?.let { drawDusk(it, size, alpha = fade) }
+        modifier.fillMaxSize().clipToBounds().drawBehind {
+            val area = DuskArea.of(size)
+            if (fade < 1f) drawDusk(blurred, area)
+            picture?.let { drawDusk(it, area, alpha = fade) }
         }
     )
 }
@@ -126,7 +140,7 @@ fun Modifier.eloraGlass(shape: Shape, color: Color, cover: Float = GLASS_ALPHA):
     var screen by remember { mutableStateOf(Size.Zero) }
     return onGloballyPositioned {
             place = it.positionInRoot()
-            screen = it.findRootCoordinates().size.toSize()
+            screen = DuskArea.of(it.findRootCoordinates().size.toSize())
         }
         .clip(shape)
         .drawBehind {
@@ -171,7 +185,7 @@ fun Modifier.eloraDuskBackdrop(color: Color): Modifier {
     if (MaterialTheme.colorScheme.isPureBlack) return background(Color.Black)
     val blurred = ImageBitmap.imageResource(R.drawable.elora_dusk_blurred)
     return drawBehind {
-        drawDusk(blurred, size)
+        drawDusk(blurred, DuskArea.of(size))
         drawRect(color.copy(alpha = BACKDROP_TINT))
         drawRect(EloraGrain)
     }
