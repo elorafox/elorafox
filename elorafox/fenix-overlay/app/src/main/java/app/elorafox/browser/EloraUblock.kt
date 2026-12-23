@@ -6,7 +6,6 @@ package app.elorafox.browser
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.Engine
 import mozilla.components.support.base.log.logger.Logger
@@ -18,9 +17,6 @@ import org.mozilla.fenix.components.Components
 
 /** IronFox's Gecko code only lets uBlock Origin install while this pref is false. */
 private const val ONBOARDING_COMPLETED_PREF = "browser.ironfox.onboardingCompleted"
-
-/** How long to keep ignoring prompts from our own install after it ended: they can arrive a moment later. */
-private const val PROMPT_GRACE_MS = 3_000L
 
 /** Where uBlock Origin gets the list of its filter lists from, and which of them are on at first. */
 private const val LISTS_PREF = "browser.ironfox.uBO.assetsBootstrapLocation"
@@ -36,13 +32,7 @@ private const val OWN_LISTS = "assets/assets.json"
 object EloraUblock {
     private val logger = Logger("EloraUblock")
 
-    /** Whether the preset install is running. */
-    @Volatile
-    var isInstalling = false
-        private set
-
-    /** Whether a prompt about the add-on [id] comes from the preset install. */
-    fun owns(id: String) = isInstalling && id == IFAddonUtils.UBLOCK_ORIGIN.id
+    @Volatile private var isInstalling = false
 
     /**
      * IronFox turns on 27 filter lists. On a phone with 2 GB, uBlock Origin runs out of memory while it prepares them,
@@ -80,13 +70,12 @@ object EloraUblock {
 
                 val engine = components.core.engine
                 setDefaultPref(engine, ONBOARDING_COMPLETED_PREF, false)
-                val result = IFAddonUtils.installAddon(components, IFAddonUtils.UBLOCK_ORIGIN)
-                setDefaultPref(engine, ONBOARDING_COMPLETED_PREF, settings.ironfox.ironFoxOnboardingCompleted)
-
-                result
-                    .onSuccess { settings.eloraUblockInstalled = true }
-                    .onFailure { logger.error("Could not install uBlock Origin, will retry on next start", it) }
-                delay(PROMPT_GRACE_MS)
+                EloraAddons.install(components, IFAddonUtils.UBLOCK_ORIGIN) { result ->
+                    setDefaultPref(engine, ONBOARDING_COMPLETED_PREF, settings.ironfox.ironFoxOnboardingCompleted)
+                    result
+                        .onSuccess { settings.eloraUblockInstalled = true }
+                        .onFailure { logger.error("Could not install uBlock Origin, will retry on next start", it) }
+                }
             } finally {
                 isInstalling = false
             }

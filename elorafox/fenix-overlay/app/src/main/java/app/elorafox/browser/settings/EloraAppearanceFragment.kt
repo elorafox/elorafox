@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import app.elorafox.browser.EloraDarkPages
 import app.elorafox.browser.theme.EloraAccents
 import app.elorafox.browser.ui.EloraBehind
 import app.elorafox.browser.withInsetsInsideWindowPadding
@@ -167,7 +168,27 @@ class EloraAppearanceFragment : Fragment() {
                     onChange = { setTheme(Theme.Dark, it) },
                 )
             }
+            if (current != Theme.Light) DarkPagesSwitch(settings, palette)
         }
+    }
+
+    @Composable
+    private fun DarkPagesSwitch(settings: Settings, palette: EloraPalette) {
+        val isInstalling = EloraDarkPages.isInstalling
+        var isOn by remember(isInstalling) { mutableStateOf(settings.eloraDarkPages) }
+        EloraSwitchRow(
+            title = stringResource(R.string.elora_dark_pages),
+            summary =
+                stringResource(
+                    if (isInstalling) R.string.elora_dark_pages_installing else R.string.elora_dark_pages_summary
+                ),
+            checked = isOn,
+            palette = palette,
+            onChange = {
+                isOn = it
+                EloraDarkPages.choose(requireActivity(), it)
+            },
+        )
     }
 
     /**
@@ -194,6 +215,7 @@ class EloraAppearanceFragment : Fragment() {
         }
         with(requireComponents.core) { engine.settings.preferredColorScheme = getPreferredColorScheme() }
         requireComponents.useCases.sessionUseCases.reload.invoke()
+        EloraDarkPages.follow(requireContext().applicationContext, isDark, isUserWaiting = true)
     }
 
     private val Configuration.isNight

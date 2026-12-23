@@ -372,6 +372,6 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var xpinstallEnabled by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_xpinstall_enabled),
-      default = false,
+      default = true, // ELORAFOX: add-ons can be installed
     )
 }

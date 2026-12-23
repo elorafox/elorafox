@@ -3,7 +3,7 @@
 The installer itself is app/elorafox/browser/EloraUblock.kt in the Fenix overlay.
 The changed defaults are in IronFoxSettings.kt (marked ELORAFOX).
 """
-from paths import FENIX, IRONFOX
+from paths import ENGINE_GECKO, FENIX, IRONFOX
 
 
 def hide_card(name):
@@ -106,12 +106,12 @@ EDITS = {
             }
 """),
     ],
-    # Let the preset install through, but nothing else
+    # Let EloraFox's own installs through, but nothing else
     IRONFOX + "utils/IFAddonUtils.kt": [
         ("""    // If the add-on is built-in, allow it
     if (isAddonBuiltIn(addon)) {
-""", """    // ELORAFOX: allow the preset uBlock Origin install
-    if (app.elorafox.browser.EloraUblock.isInstalling && isUBlockOrigin(addon)) {
+""", """    // ELORAFOX: allow the add-ons that EloraFox offers itself
+    if (app.elorafox.browser.EloraAddons.owns(addon.id)) {
       return true
     }
 
@@ -128,21 +128,36 @@ EDITS = {
     /** ELORAFOX: the page the Home button opens. Empty means EloraFox's own homepage. */
 """),
     ],
-    # No questions or "added" message for the preset install
+    # No questions, "added" message or welcome page for these installs
+    ENGINE_GECKO + "webextension/GeckoWebExtension.kt": [
+        ("""/** Gecko-based implementation of [WebExtension], wrapping""", """/** ELORAFOX: says for which add-ons, by their ID, new tabs are not opened. */
+object EloraNewTabs {
+    @Volatile var isBlocked: (String) -> Boolean = { false }
+}
+
+/** Gecko-based implementation of [WebExtension], wrapping"""),
+        ("""                    // TODO bug 1372178: extensions cannot set (non-)privateness.
+                    val isPrivate = tabHandler.isInPrivateBrowsing()
+""", """                    if (EloraNewTabs.isBlocked(ext.id)) return null // ELORAFOX
+
+                    // TODO bug 1372178: extensions cannot set (non-)privateness.
+                    val isPrivate = tabHandler.isInPrivateBrowsing()
+"""),
+    ],
     FENIX + "extension/WebExtensionPromptFeature.kt": [
         ("""        val installedState = addonManager.toInstalledState(promptRequest.extension)
         val addon = Addon.newFromWebExtension(promptRequest.extension, installedState)
         when (promptRequest) {
-""", """        if (handleEloraUblockRequest(promptRequest)) return // ELORAFOX
+""", """        if (handleEloraRequest(promptRequest)) return // ELORAFOX
 
         val installedState = addonManager.toInstalledState(promptRequest.extension)
         val addon = Addon.newFromWebExtension(promptRequest.extension, installedState)
         when (promptRequest) {
 """),
         ("""    @VisibleForTesting
-    internal fun handleAfterInstallationRequest(""", """    // ELORAFOX: returns true if the request belongs to the preset uBlock Origin install and was handled
-    private fun handleEloraUblockRequest(promptRequest: WebExtensionPromptRequest.AfterInstallation): Boolean {
-        if (!app.elorafox.browser.EloraUblock.owns(promptRequest.extension.id)) return false
+    internal fun handleAfterInstallationRequest(""", """    // ELORAFOX: returns true if the request belongs to an install by EloraFox and was handled
+    private fun handleEloraRequest(promptRequest: WebExtensionPromptRequest.AfterInstallation): Boolean {
+        if (!app.elorafox.browser.EloraAddons.owns(promptRequest.extension.id)) return false
         when (promptRequest) {
             is WebExtensionPromptRequest.AfterInstallation.Permissions.Required ->
                 handlePermissions(
@@ -165,8 +180,8 @@ EDITS = {
                                     handleBeforeInstallationRequest(promptRequest)
                                     consumePromptRequest()
                                 }
-""", """                                // ELORAFOX: if the preset install fails (no internet), retry quietly next start
-                                if (app.elorafox.browser.EloraUblock.isInstalling) {
+""", """                                // ELORAFOX: EloraFox's own installs deal with errors themselves
+                                if (app.elorafox.browser.EloraAddons.isInstalling) {
                                     consumePromptRequest()
                                     return@collect
                                 }

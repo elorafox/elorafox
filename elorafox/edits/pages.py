@@ -153,6 +153,58 @@ import app.elorafox.browser.ui.foxFilter
 """, """    android:background="?android:selectableItemBackground"
 """),
     ],
+    # The history's pages color the header themselves
+    FENIX + "library/LibraryPageView.kt": [
+        ("""            backgroundColor = context.getColorFromAttr(materialR.attr.colorSurface),
+        )
+""", """            backgroundColor = context.getColorFromAttr(materialR.attr.colorSurface),
+        )
+        // ELORAFOX: glass instead, and the arrow in the accent color
+        activity?.styleEloraHeader()
+        activity
+            ?.findViewById<Toolbar>(R.id.navigationToolbar)
+            ?.navigationIcon
+            ?.colorFilter =
+            createBlendModeColorFilterCompat(context.getColorFromAttr(appcompatR.attr.colorPrimary), SRC_IN)
+"""),
+        ("""import androidx.appcompat.widget.Toolbar
+""", """import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.BlendModeColorFilterCompat.createBlendModeColorFilterCompat
+import androidx.core.graphics.BlendModeCompat.SRC_IN
+"""),
+        ("""import mozilla.components.ui.icons.R as iconsR
+""", """import app.elorafox.browser.settings.styleEloraHeader
+import mozilla.components.ui.icons.R as iconsR
+"""),
+    ],
+    FENIX + "library/LibraryPageFragment.kt": [
+        ("""                    it.getColorFromAttr(materialR.attr.colorSurface),
+                )
+""", """                    it.getColorFromAttr(materialR.attr.colorSurface),
+                )
+            activity?.styleEloraHeader() // ELORAFOX: the next page is already there
+"""),
+        ("""import org.mozilla.fenix.HomeActivity
+""", """import app.elorafox.browser.settings.styleEloraHeader
+import org.mozilla.fenix.HomeActivity
+"""),
+    ],
+    # The results are on clear glass, so the list below them has to go
+    FENIX + "library/history/HistoryFragment.kt": [
+        ("""                            LaunchedEffect(historyState.isSearching) {
+""", """                            // ELORAFOX
+                            LaunchedEffect(historyState.isSearching, searchState.query.isEmpty()) {
+                                binding.historyLayout.isInvisible =
+                                    historyState.isSearching && searchState.query.isNotEmpty()
+                            }
+
+                            LaunchedEffect(historyState.isSearching) {
+"""),
+        ("""import androidx.core.view.isVisible
+""", """import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
+"""),
+    ],
     # Every page slides in, whatever opens it
     FENIX + "navigation/compat/MotionAwareFragmentNavigator.kt": [
         ("""                navOptions

@@ -29,6 +29,18 @@ EDITS = {
     var eloraAdvancedMode by
         booleanPreference(appContext.getPreferenceKey(R.string.pref_key_elora_advanced_mode), default = false)
 
+    /** ELORAFOX: whether websites without a dark look are darkened when the app is dark, see EloraDarkPages. */
+    var eloraDarkPages by
+        booleanPreference(appContext.getPreferenceKey(R.string.pref_key_elora_dark_pages), default = false)
+
+    /** ELORAFOX: whether Dark Reader is switched on for that at the moment. */
+    var eloraDarkPagesActive by
+        booleanPreference(appContext.getPreferenceKey(R.string.pref_key_elora_dark_pages_active), default = false)
+
+    /** ELORAFOX: set once Dark Reader was installed, so it does not come back after the user removes it. */
+    var eloraDarkReaderInstalled by
+        booleanPreference(appContext.getPreferenceKey(R.string.pref_key_elora_dark_reader_installed), default = false)
+
     /** ELORAFOX: the accent color, see EloraAccents. */
     var eloraAccent by stringPreference(appContext.getPreferenceKey(R.string.pref_key_elora_accent), default = "purple")
 
@@ -52,6 +64,7 @@ EDITS = {
         ("""        themeManager = createThemeManager()
 """, """        themeManager = createThemeManager()
         app.elorafox.browser.theme.EloraAccents.load(this) // ELORAFOX
+        app.elorafox.browser.EloraDarkPages.follow(this) // ELORAFOX
 """),
     ],
     FENIX + "theme/ThemeManager.kt": [

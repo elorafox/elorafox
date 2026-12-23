@@ -103,6 +103,14 @@
     <string name="elora_theme_dark">Dark</string>
     <string name="elora_theme_black">Pure black</string>
     <string name="elora_theme_black_summary">Saves battery on OLED screens</string>
+    <string name="pref_key_elora_dark_pages" translatable="false">pref_key_elora_dark_pages</string>
+    <string name="pref_key_elora_dark_pages_active" translatable="false">pref_key_elora_dark_pages_active</string>
+    <string name="pref_key_elora_dark_reader_installed" translatable="false">pref_key_elora_dark_reader_installed</string>
+    <!-- Dark Reader is the name of an add-on -->
+    <string name="elora_dark_pages">Dark websites</string>
+    <string name="elora_dark_pages_summary">Darkens white pages with the add-on Dark Reader</string>
+    <string name="elora_dark_pages_installing">Getting Dark Reader…</string>
+    <string name="elora_dark_pages_failed">Couldn’t get Dark Reader. Check your connection and try again.</string>
     <string name="elora_toolbar_position">Toolbar position</string>
     <string name="elora_toolbar_top">Top</string>
     <string name="elora_toolbar_top_summary">Default</string>

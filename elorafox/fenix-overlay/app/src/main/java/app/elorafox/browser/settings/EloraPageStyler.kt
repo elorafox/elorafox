@@ -4,6 +4,7 @@
 
 package app.elorafox.browser.settings
 
+import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -38,32 +39,42 @@ private const val HEADER_TITLE_MARGIN_DP = 16
 
 private const val ROWS_STILL_MS = 1000L
 
-/** Where Firefox keeps its history. */
-private const val LIBRARY_PACKAGE = "org.mozilla.fenix.library."
-
-/** Where Firefox keeps its settings pages. */
-private val SETTINGS_PACKAGES =
-    listOf("settings", "addons", "translations", "exceptions", "iconpicker", "nimbus", "components.menu.compose.customize")
+/** Where Firefox keeps its pages, apart from the homepage and the ones that show websites. */
+private val PAGE_PACKAGES =
+    listOf(
+            "settings",
+            "addons",
+            "translations",
+            "exceptions",
+            "iconpicker",
+            "nimbus",
+            "components.menu.compose.customize",
+            "library",
+            "bookmarks",
+            "downloads.listscreen",
+            "home.topsites",
+            "home.pocket",
+            "trackingprotection",
+            "share",
+            "crashes",
+            "webcompat",
+        )
         .map { "org.mozilla.fenix.$it." }
 
 /**
- * ELORAFOX: a settings page of Firefox that isn't a plain list, such as the languages, the extensions and the ones made
- * in Compose. They keep their own layout and Firefox's header, and get EloraFox's background from [EloraPageStyler].
+ * ELORAFOX: a page of Firefox that isn't a plain list of settings, such as the history, the bookmarks, the extensions
+ * and the ones made in Compose. They keep their own layout and Firefox's header, and get EloraFox's background from [EloraPageStyler].
  */
 private val Fragment.isStyledPage: Boolean
-    get() = this is SystemInsetsPaddedFragment && SETTINGS_PACKAGES.any { javaClass.name.startsWith(it) }
+    get() = this is SystemInsetsPaddedFragment && PAGE_PACKAGES.any { javaClass.name.startsWith(it) }
 
-/** Puts EloraFox's frosted background behind Firefox's own settings pages and their header. */
+/** Puts EloraFox's frosted background behind Firefox's own pages and their header. */
 class EloraPageStyler(private val activity: AppCompatActivity) : FragmentManager.FragmentLifecycleCallbacks() {
     private val headerSlide = EloraHeaderSlide(activity)
 
     override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
         if (f.parentFragment !is NavHostFragment) return
         if (f is PreferenceFragmentCompat) f.keepRowsStillAtFirst()
-        if (f.javaClass.name.startsWith(LIBRARY_PACKAGE) && v.background == null) {
-            // Without it, what is behind shows through while the page slides
-            v.setBackgroundColor(v.context.getColorFromAttr(materialR.attr.colorSurface))
-        }
         if (!f.isStyledPage) return
         val colors = EloraPageColors(v.context)
         v.background = EloraPageBackground(v, colors) { activity.supportActionBar?.isShowing == true }
@@ -87,6 +98,12 @@ private fun PreferenceFragmentCompat.keepRowsStillAtFirst() {
     val animator = list.itemAnimator ?: return
     list.itemAnimator = null
     list.postDelayed({ list.itemAnimator = animator }, ROWS_STILL_MS)
+}
+
+/** The same for the page that is open now. The history colors the header itself when its rows change. */
+fun Activity.styleEloraHeader() {
+    val pages = (this as? AppCompatActivity)?.supportFragmentManager?.findFragmentById(R.id.container) as? NavHostFragment
+    pages?.childFragmentManager?.primaryNavigationFragment?.styleEloraHeader()
 }
 
 /** Makes Firefox's header and the space of the status bar a part of the page, or as they were for other pages. */
@@ -166,11 +183,11 @@ private abstract class EloraDrawable : Drawable() {
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 }
 
-/** Lets EloraFox's background show through what Firefox draws in Compose on its settings pages. */
+/** Lets EloraFox's background show through what Firefox draws in Compose on its pages. */
 @Composable
 fun EloraPageTheme(content: @Composable () -> Unit) {
     val view = LocalView.current
-    val isOnPage = remember(view) { view.isOnSettingsPage() }
+    val isOnPage = remember(view) { view.isOnStyledPage() }
     if (!isOnPage) {
         content()
         return
@@ -190,7 +207,7 @@ fun EloraPageTheme(content: @Composable () -> Unit) {
     }
 }
 
-private fun View.isOnSettingsPage(): Boolean {
+private fun View.isOnStyledPage(): Boolean {
     val fragment =
         generateSequence(this) { it.parent as? View }
             .firstNotNullOfOrNull { it.getTag(androidx.fragment.R.id.fragment_container_view_tag) as? Fragment }

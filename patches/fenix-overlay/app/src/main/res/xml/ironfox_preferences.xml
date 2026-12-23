@@ -236,9 +236,9 @@
     android:title="@string/if_preferences_security"
     app:iconSpaceReserved="false">
 
-    <!-- Whether we should allow the installation of add-ons -->
+    <!-- Whether we should allow the installation of add-ons. ELORAFOX: on by default -->
     <androidx.preference.SwitchPreference
-      android:defaultValue="false"
+      android:defaultValue="true"
       android:key="@string/pref_key_xpinstall_enabled"
       android:summary="@string/restart_required_summary"
       android:title="@string/preference_xpinstall_enabled"
