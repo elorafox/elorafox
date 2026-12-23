@@ -9,9 +9,9 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager.LayoutParams
 import androidx.activity.ComponentDialog
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,10 +39,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -56,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.core.view.WindowCompat
 import app.elorafox.browser.ui.EloraBackdrop
+import app.elorafox.browser.ui.EloraBehind
+import app.elorafox.browser.ui.EloraGlass
 import app.elorafox.browser.ui.EloraGrain
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -83,17 +84,6 @@ private const val TOOLBAR_DP = 60
 /** How long the menu waits for the picture behind it, so that it is frosted from the start. */
 private const val BACKDROP_WAIT_MS = 100L
 
-/** How much of the menu's color covers the blur. It goes up only where the text would be hard to read. */
-private const val CLEAR_ALPHA = 0.22f
-private const val MAX_ALPHA = 0.8f
-private const val ALPHA_STEP = 0.02f
-private const val READABLE_CONTRAST = 5f
-
-/** How much deeper the glass is than the menu's color. Deeper glass is readable while it covers less of the blur. */
-private const val GLASS_DEPTH = 0.5f
-
-private const val SOLID_ALPHA = 1f
-private const val HALF = 0.5f
 private const val BORDER_ALPHA = 0.12f
 
 private const val CLOSED_SCALE = 0.8f
@@ -137,7 +127,14 @@ class EloraMenuDialog(private val activity: Activity, val isAtBottom: Boolean) :
         // Keep the status bar's icons as they are over the page
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
             WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars
-        if (isBlurred && backdrop == null) EloraBackdrop.capture(activity.window) { backdrop = it }
+        when {
+            !isBlurred -> EloraBehind.backdrop = null
+            backdrop == null ->
+                EloraBackdrop.capture(activity.window) {
+                    backdrop = it
+                    EloraBehind.backdrop = it
+                }
+        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -184,18 +181,11 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
                 bottom = windowPlace.bottom - room,
             )
         }
-    val glass =
-        remember(colors) {
-            val deepest = if (colors.onSurface.luminance() > HALF) Color.Black else Color.White
-            lerp(colors.surfaceContainerHigh, deepest, GLASS_DEPTH)
-        }
-    val tint by
-        animateFloatAsState(
-            targetValue =
-                remember(backdrop, panel, colors, glass) {
-                    val behind = backdrop?.hardestColor(panel, colors.onSurface)
-                    if (behind == null) SOLID_ALPHA else glassAlpha(glass, behind, colors.onSurface)
-                },
+    val glass = remember(backdrop, panel, colors) { backdrop?.tones(panel)?.let { EloraGlass.over(it, colors) } }
+    val glassColors = remember(glass, colors) { glass?.colorsFrom(colors) ?: colors }
+    val film by
+        animateColorAsState(
+            targetValue = glass?.film ?: colors.surfaceContainerHigh,
             animationSpec = if (isOpening) spring() else snap(),
             label = "frost",
         )
@@ -237,29 +227,15 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
                     if (backdrop != null) {
                         drawImage(backdrop.image, dstOffset = backdrop.origin - panel.topLeft, dstSize = backdrop.size)
                     }
-                    drawRect(if (backdrop == null) colors.surfaceContainerHigh else glass.copy(alpha = tint))
+                    drawRect(film)
                     if (backdrop != null) drawRect(EloraGrain)
                 }
-                .border(1.dp, colors.onSurface.copy(alpha = BORDER_ALPHA), shape)
+                .border(1.dp, glassColors.onSurface.copy(alpha = BORDER_ALPHA), shape)
         ) {
-            content()
+            MaterialTheme(colorScheme = glassColors) {
+                CompositionLocalProvider(LocalContentColor provides glassColors.onSurface, content = content)
+            }
             SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
         }
     }
-}
-
-/** The clearest [glass] over [behind] on which [text] is still easy to read. */
-private fun glassAlpha(glass: Color, behind: Color, text: Color): Float {
-    var alpha = CLEAR_ALPHA
-    while (alpha < MAX_ALPHA && contrast(text, glass.copy(alpha = alpha).compositeOver(behind)) < READABLE_CONTRAST) {
-        alpha += ALPHA_STEP
-    }
-    return alpha.coerceAtMost(MAX_ALPHA)
-}
-
-@Suppress("MagicNumber") // from the WCAG definition of contrast
-private fun contrast(one: Color, other: Color): Float {
-    val first = one.luminance() + 0.05f
-    val second = other.luminance() + 0.05f
-    return maxOf(first, second) / minOf(first, second)
 }

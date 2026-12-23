@@ -35,8 +35,8 @@ private const val RADIUS_TO_BOX = 0.58f
 private const val COLOR_BOOST = 1.35f
 
 private const val SAMPLE_STEP = 17
-private const val IGNORED_SHARE = 0.05f
-private const val HALF = 0.5f
+private const val IGNORED_SHARE = 0.08f
+private const val HARDLY_COLORFUL = 0.05
 
 private const val OPAQUE_BLACK = 0xFF000000.toInt()
 
@@ -45,32 +45,50 @@ private const val OPAQUE_BLACK = 0xFF000000.toInt()
  *
  * Android can blur behind a window itself, but phones often have that switched off. This works on all of them.
  *
+ * @property picture The blurred picture, smaller than the window.
  * @property origin Where the window starts on the screen, in pixels.
  * @property size The size of the window, in pixels.
  */
 class EloraBackdrop
-private constructor(private val picture: Bitmap, val origin: IntOffset, val size: IntSize) {
+private constructor(internal val picture: Bitmap, val origin: IntOffset, val size: IntSize) {
     val image: ImageBitmap = picture.asImageBitmap()
 
     /**
-     * The color in [area], which is in pixels of the screen, on which [text] is hardest to read, or null outside of the
-     * picture. The hardest few percent don't count.
+     * What the colors in a part of the picture are like.
+     *
+     * @property darkest The darkest color, and [lightest] the lightest one. The outermost few percent don't count.
+     * @property average All colors mixed.
+     * @property hue The hue of the colorful parts in degrees, or null if there is hardly any color.
      */
-    fun hardestColor(area: IntRect, text: Color): Color? {
+    class Tones(val darkest: Color, val lightest: Color, val average: Color, val hue: Float?)
+
+    /** The colors in [area], which is in pixels of the screen, or null outside of the picture. */
+    fun tones(area: IntRect): Tones? {
         val place = area.translate(-origin)
         val left = (place.left / SHRINK).coerceIn(0, picture.width)
         val top = (place.top / SHRINK).coerceIn(0, picture.height)
         val right = (place.right / SHRINK).coerceIn(left, picture.width)
         val bottom = (place.bottom / SHRINK).coerceIn(top, picture.height)
-        val count = (right - left) * (bottom - top)
-        if (count == 0) return null
-        val pixels = IntArray(count)
-        picture.getPixels(pixels, 0, right - left, left, top, right - left, bottom - top)
+        return if (left == right || top == bottom) null else tonesIn(left, top, right - left, bottom - top)
+    }
+
+    /** The colors in the whole picture. */
+    fun tones(): Tones = tonesIn(0, 0, picture.width, picture.height)
+
+    private fun tonesIn(left: Int, top: Int, width: Int, height: Int): Tones {
+        val pixels = IntArray(width * height)
+        picture.getPixels(pixels, 0, width, left, top, width, height)
         // The picture is blurred, so a few of its pixels say enough
-        val fromDark = pixels.filterIndexed { i, _ -> i % SAMPLE_STEP == 0 }.sortedBy { Color(it).luminance() }
+        val colors = pixels.filterIndexed { i, _ -> i % SAMPLE_STEP == 0 }.map { Color(it) }
+        val fromDark = colors.sortedBy { it.luminance() }
         val skipped = (fromDark.size * IGNORED_SHARE).toInt()
-        val isDarkText = text.luminance() < HALF
-        return Color(if (isDarkText) fromDark[skipped] else fromDark[fromDark.lastIndex - skipped])
+        val colorfulness = colors.map { maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) }
+        return Tones(
+            darkest = fromDark[skipped],
+            lightest = fromDark[fromDark.lastIndex - skipped],
+            average = colors.mixed { 1f },
+            hue = if (colorfulness.average() < HARDLY_COLORFUL) null else colors.mixed { colorfulness[it] }.hue(),
+        )
     }
 
     companion object {
@@ -137,6 +155,22 @@ private constructor(private val picture: Bitmap, val origin: IntOffset, val size
                 else -> emptyList()
             }
     }
+}
+
+/** The average of these colors, where [weight] says how much the color at an index counts. */
+private fun List<Color>.mixed(weight: (Int) -> Float): Color {
+    var red = 0f
+    var green = 0f
+    var blue = 0f
+    var sum = 0f
+    forEachIndexed { index, color ->
+        val share = weight(index)
+        red += color.red * share
+        green += color.green * share
+        blue += color.blue * share
+        sum += share
+    }
+    return Color(red / sum, green / sum, blue / sum)
 }
 
 private class PagePicture(val place: Rect, val bitmap: Bitmap, val surface: SurfaceView) {

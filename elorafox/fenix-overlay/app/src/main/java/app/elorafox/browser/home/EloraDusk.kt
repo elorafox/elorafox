@@ -46,7 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.mozilla.fenix.R
 
-private const val GLASS_ALPHA = 0.22f
+private const val GLASS_ALPHA = 0.16f
 private const val GLASS_BORDER_ALPHA = 0.28f
 private const val BACKDROP_TINT = 0.32f
 

@@ -79,6 +79,9 @@ import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
+import app.elorafox.browser.ui.EloraBehind
+import app.elorafox.browser.ui.EloraPageGlass
+import app.elorafox.browser.ui.eloraPageGlass
 import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
@@ -89,6 +92,12 @@ private val HEADER_HEIGHT = 72.dp
 
 /** How strong the header's color is from the top of the screen to the header's lower edge. */
 internal val HEADER_FADE = listOf(0.95f, 0.85f, 0.6f, 0f)
+
+/** On glass, these are the shares of the theme's colors that lie over the blurred picture. */
+internal const val GLASS_SHEET_ALPHA = 0.2f
+internal const val GLASS_CARD_ALPHA_DARK = 0.07f
+internal const val GLASS_CARD_ALPHA_LIGHT = 0.4f
+private const val GLASS_LINE_ALPHA = 0.14f
 
 /** The light colors belong to the chosen accent; the dark, private and black ones follow the theme. */
 internal class EloraPalette(
@@ -102,12 +111,32 @@ internal class EloraPalette(
     val accent: Color,
     val onAccent: Color,
     val divider: Color,
+    val glass: EloraPageGlass? = null,
 )
 
 @Composable
 internal fun eloraPalette(): EloraPalette {
     val scheme = MaterialTheme.colorScheme
-    if (scheme.surface.luminance() > LIGHT_LUMINANCE) {
+    val isLight = scheme.surface.luminance() > LIGHT_LUMINANCE
+    val backdrop = EloraBehind.backdrop
+    if (backdrop != null) {
+        val glass = remember(backdrop, scheme) { EloraPageGlass(backdrop, scheme.surface, scheme.onSurface) }
+        val card = if (isLight) Color.White.copy(GLASS_CARD_ALPHA_LIGHT) else Color.White.copy(GLASS_CARD_ALPHA_DARK)
+        return EloraPalette(
+            header = glass.average,
+            sheet = scheme.surface.copy(alpha = GLASS_SHEET_ALPHA),
+            cardSheet = scheme.surface.copy(alpha = GLASS_SHEET_ALPHA),
+            card = card,
+            highlight = scheme.primaryContainer.copy(alpha = 0.4f),
+            logoCircle = scheme.primaryContainer.copy(alpha = 0.7f),
+            iconCircle = scheme.primaryContainer.copy(alpha = 0.5f),
+            accent = scheme.primary,
+            onAccent = scheme.onPrimary,
+            divider = scheme.onSurface.copy(alpha = GLASS_LINE_ALPHA),
+            glass = glass,
+        )
+    }
+    if (isLight) {
         val page = EloraAccent.current.page
         return EloraPalette(
             header = page.header,
@@ -186,7 +215,7 @@ internal fun EloraPage(
 
     BoxWithConstraints(
         Modifier.fillMaxSize()
-            .background(palette.header)
+            .then(palette.glass?.let { Modifier.eloraPageGlass(it) } ?: Modifier.background(palette.header))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .nestedScroll(slideHeader)
     ) {

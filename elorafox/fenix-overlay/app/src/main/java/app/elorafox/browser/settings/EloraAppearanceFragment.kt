@@ -52,6 +52,7 @@ import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import app.elorafox.browser.theme.EloraAccents
+import app.elorafox.browser.ui.EloraBehind
 import app.elorafox.browser.withInsetsInsideWindowPadding
 import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.ui.icons.R as iconsR
@@ -396,6 +397,7 @@ private fun BlurCard(settings: Settings, palette: EloraPalette) {
             onChange = {
                 isBlurred = it
                 settings.eloraBlur = it
+                if (!it) EloraBehind.backdrop = null // it comes back with the next menu
             },
         )
     }

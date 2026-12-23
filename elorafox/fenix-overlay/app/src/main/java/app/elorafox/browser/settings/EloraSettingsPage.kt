@@ -20,8 +20,10 @@ import androidx.annotation.ColorInt
 import androidx.appcompat.R as appcompatR
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
@@ -33,6 +35,9 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroupAdapter
 import androidx.recyclerview.widget.RecyclerView
 import app.elorafox.browser.insetsInsideWindowPadding
+import app.elorafox.browser.ui.EloraBehind
+import app.elorafox.browser.ui.EloraPageGlass
+import app.elorafox.browser.ui.EloraPageGlassDrawable
 import com.google.android.material.R as materialR
 import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.support.ktx.android.content.getColorFromAttr
@@ -88,7 +93,7 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
         }
     val page =
         FrameLayout(context).apply {
-            setBackgroundColor(colors.header)
+            background = colors.glass?.let { EloraPageGlassDrawable(it) } ?: colors.header.toDrawable()
             addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(fade, FrameLayout.LayoutParams(MATCH_PARENT, toolbarHeight))
             addView(toolbar, FrameLayout.LayoutParams(MATCH_PARENT, toolbarHeight))
@@ -173,19 +178,36 @@ private class EloraPageColors(context: Context) {
     private val surface = context.getColorFromAttr(materialR.attr.colorSurface)
     private val isLight = ColorUtils.calculateLuminance(surface) > LIGHT_LUMINANCE
 
+    val glass =
+        EloraBehind.backdrop?.let {
+            EloraPageGlass(it, Color(surface), Color(context.getColorFromAttr(materialR.attr.colorOnSurface)))
+        }
+
     @ColorInt
     val header: Int =
-        if (isLight) {
+        if (glass != null) {
+            glass.average.toArgb()
+        } else if (isLight) {
             EloraAccent.current.page.header.toArgb()
         } else {
             ColorUtils.blendARGB(surface, context.getColorFromAttr(materialR.attr.colorPrimaryContainer), HEADER_TINT)
         }
 
     @ColorInt
-    val page: Int = if (isLight) EloraAccent.current.page.cardSheet.toArgb() else surface
+    val page: Int =
+        when {
+            glass != null -> Color(surface).copy(alpha = GLASS_SHEET_ALPHA).toArgb()
+            isLight -> EloraAccent.current.page.cardSheet.toArgb()
+            else -> surface
+        }
 
     @ColorInt
-    val card: Int = if (isLight) 0xFFFFFFFF.toInt() else context.getColorFromAttr(materialR.attr.colorSurfaceContainer)
+    val card: Int =
+        when {
+            glass != null -> Color.White.copy(if (isLight) GLASS_CARD_ALPHA_LIGHT else GLASS_CARD_ALPHA_DARK).toArgb()
+            isLight -> Color.White.toArgb()
+            else -> context.getColorFromAttr(materialR.attr.colorSurfaceContainer)
+        }
 }
 
 /** Draws neighbouring rows as one rounded card, split by thin gaps. Category titles start a new card. */
@@ -195,6 +217,7 @@ private class EloraCardDecoration(context: Context, @ColorInt cardColor: Int) : 
     private val outerCorner = 20.dp(context)
     private val innerCorner = 4.dp(context)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cardColor }
+    private val cardAlpha = paint.alpha
     private val path = Path()
 
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
@@ -224,7 +247,7 @@ private class EloraCardDecoration(context: Context, @ColorInt cardColor: Int) : 
                 floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom),
                 Path.Direction.CW,
             )
-            paint.alpha = (row.alpha * OPAQUE).toInt()
+            paint.alpha = (row.alpha * cardAlpha).toInt()
             canvas.drawPath(path, paint)
             row.clipPressEffect(isFirst, isLast)
         }
