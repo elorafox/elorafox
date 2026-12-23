@@ -20,6 +20,14 @@
     <style name="EloraMenuAnimation.Bottom" parent="">
         <item name="android:windowExitAnimation">@anim/elora_menu_out_bottom</item>
     </style>
-    <!-- Below the tile that adds a shortcut to the homepage -->
-    <string name="elora_home_add">Add</string>
+
+    <!-- In languages written from right to left, the menu button is on the left -->
+    <style name="EloraMenuAnimation.TopLeft" parent="">
+        <item name="android:windowExitAnimation">@anim/elora_menu_out_top_left</item>
+    </style>
+
+    <!-- In languages written from right to left, the menu button is on the left -->
+    <style name="EloraMenuAnimation.BottomLeft" parent="">
+        <item name="android:windowExitAnimation">@anim/elora_menu_out_bottom_left</item>
+    </style>
 </resources>

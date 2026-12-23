@@ -19,4 +19,6 @@
     <string name="elora_homepage_custom">Enter custom web address</string>
     <string name="elora_homepage_invalid">Enter a web address, like duckduckgo.com</string>
     <string name="elora_homepage_content">On the EloraFox homepage</string>
+    <!-- Below the tile that adds a shortcut to the homepage -->
+    <string name="elora_home_add">Add</string>
 </resources>

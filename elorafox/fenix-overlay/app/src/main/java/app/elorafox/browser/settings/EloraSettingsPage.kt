@@ -47,7 +47,7 @@ import org.mozilla.fenix.R
 private const val LIGHT_LUMINANCE = 0.5
 private const val TOP_SPACE_DP = 10
 private const val BOTTOM_SPACE_DP = 16
-private const val SHEET_CORNER_DP = 28
+internal const val SHEET_CORNER_DP = 28
 private const val TOOLBAR_HEIGHT_DP = 72
 private const val HEADER_TINT = 0.7f
 private const val OPAQUE = 255
@@ -113,6 +113,8 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
     )
 
     val bottomSpace = BOTTOM_SPACE_DP.dp(context).toInt()
+    // Before Android 13 the window may keep the insets for itself, so there must be room for the header without them too
+    list.updatePadding(top = toolbarHeight + topSpace, bottom = bottomSpace)
     ViewCompat.setOnApplyWindowInsetsListener(page) { view, insets ->
         val space =
             view.insetsInsideWindowPadding(insets).getInsets(
@@ -123,7 +125,11 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
         view.updatePadding(left = space.left, right = space.right)
         toolbar.updateLayoutParams<FrameLayout.LayoutParams> { topMargin = space.top }
         fade.updateLayoutParams { height = space.top + toolbarHeight }
-        list.updatePadding(top = space.top + toolbarHeight + topSpace, bottom = space.bottom + bottomSpace)
+        val top = space.top + toolbarHeight + topSpace
+        // Rows that were laid out before the space was known would stay where they are, under the header
+        val mustMoveDown = top != list.paddingTop && list.childCount > 0 && !list.canScrollVertically(-1)
+        list.updatePadding(top = top, bottom = space.bottom + bottomSpace)
+        if (mustMoveDown) list.scrollToPosition(0)
         insets
     }
     page.doOnAttach { ViewCompat.requestApplyInsets(it) }
@@ -174,7 +180,7 @@ private class EloraSheetDecoration(@ColorInt color: Int, private val corner: Flo
 }
 
 /** The same colors as [eloraPalette], for pages made of views. */
-private class EloraPageColors(context: Context) {
+internal class EloraPageColors(context: Context) {
     private val surface = context.getColorFromAttr(materialR.attr.colorSurface)
     private val isLight = ColorUtils.calculateLuminance(surface) > LIGHT_LUMINANCE
 
@@ -211,7 +217,7 @@ private class EloraPageColors(context: Context) {
 }
 
 /** Draws neighbouring rows as one rounded card, split by thin gaps. Category titles start a new card. */
-private class EloraCardDecoration(context: Context, @ColorInt cardColor: Int) : RecyclerView.ItemDecoration() {
+internal class EloraCardDecoration(context: Context, @ColorInt cardColor: Int) : RecyclerView.ItemDecoration() {
     private val margin = 14.dp(context).toInt()
     private val gap = 2.dp(context).toInt()
     private val outerCorner = 20.dp(context)

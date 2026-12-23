@@ -5,6 +5,16 @@ The screens themselves are in fenix-overlay (app/elorafox/browser/settings).
 from paths import FENIX, FENIX_RES
 
 EDITS = {
+    FENIX_RES + "color/material_switch_track_tint.xml": [
+        ("""    <item android:color="?attr/colorTertiary" android:state_checked="true" />
+""", """    <item android:color="?attr/colorPrimary" android:state_checked="true" /> <!-- ELORAFOX: the accent color -->
+"""),
+    ],
+    FENIX_RES + "color/account_settings_switch_track_tint.xml": [
+        ("""    <item android:color="?attr/colorTertiary" android:state_checked="true" />
+""", """    <item android:color="?attr/colorPrimary" android:state_checked="true" /> <!-- ELORAFOX: the accent color -->
+"""),
+    ],
     FENIX_RES + "values/styles.xml": [
         ("""    <style name="PreferenceSectionHeader" parent="AcornHeadline8">
         <item name="android:textColor">?colorOnSurface</item>

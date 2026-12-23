@@ -7,6 +7,7 @@ package app.elorafox.browser.menu
 import android.app.Activity
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager.LayoutParams
 import androidx.activity.ComponentDialog
 import androidx.compose.animation.animateColorAsState
@@ -118,11 +119,20 @@ class EloraMenuDialog(private val activity: Activity, val isAtBottom: Boolean) :
         val widthDp = (screenWidthDp * SCREEN_WIDTH_SHARE).coerceIn(MIN_WIDTH_DP.toFloat(), MAX_WIDTH_DP.toFloat())
 
         window.setLayout(((widthDp + MARGIN_DP + ROOM_DP) * density).toInt(), LayoutParams.WRAP_CONTENT)
-        window.setGravity((if (isAtBottom) Gravity.BOTTOM else Gravity.TOP) or Gravity.END)
+        // Not Gravity.END: that follows the phone's language, which may not be the one chosen in the app
+        val isLtr = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_LTR
+        window.setGravity(
+            (if (isAtBottom) Gravity.BOTTOM else Gravity.TOP) or (if (isLtr) Gravity.RIGHT else Gravity.LEFT)
+        )
         window.attributes = window.attributes.apply { y = ((TOOLBAR_DP - ROOM_DP) * density).toInt() }
         // The panel opens with its own animation, see EloraMenuPanel
         window.setWindowAnimations(
-            if (isAtBottom) R.style.EloraMenuAnimation_Bottom else R.style.EloraMenuAnimation_Top
+            when {
+                isAtBottom && isLtr -> R.style.EloraMenuAnimation_Bottom
+                isAtBottom -> R.style.EloraMenuAnimation_BottomLeft
+                isLtr -> R.style.EloraMenuAnimation_Top
+                else -> R.style.EloraMenuAnimation_TopLeft
+            }
         )
         // Keep the status bar's icons as they are over the page
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =

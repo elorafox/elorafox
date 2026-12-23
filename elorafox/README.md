@@ -17,6 +17,7 @@ To list every edit to IronFox's files: `git grep -n ELORAFOX -- ':!elorafox'`
 | `elorafox/theme/apply_theme.py` | EloraFox's colors (dark, light, private, pure black), Poppins and corner sizes. Change the palette at the top; prebuild writes it into the Firefox source. |
 | `elorafox/theme/fonts/` | Poppins, under the SIL Open Font License (`OFL.txt`). |
 | `elorafox/edits/` | Small edits to the Firefox app code, applied by `apply.py`: `toolbar.py` (buttons and their switches), `homepage.py` (homepage as a tab, custom homepage for Home and new tabs, Settings > Homepage), `settings.py` (main settings screen and its sections), `protection.py` (no protection questions during setup, uBlock Origin preinstalled), `menu.py` (three-dots menu as a panel on the toolbar's side), `modes.py` (Basic and Advanced mode, Appearance and Privacy & Security pages). |
+| `elorafox/translate/` | How to translate EloraFox, and the script that adds a language and looks for mistakes. |
 | `elorafox/prebuild.sh` | EloraFox prebuild steps (renames IronFox to EloraFox in app text, applies the theme and edits). Called from the `ELORAFOX` hooks in `scripts/prebuild-if.sh`. |
 | `configs/mozconfigs/branding/elorafox*.mozconfig` | Name, app name and branding folder for release and nightly builds. |
 | `patches/gecko-overlay/ironfox/branding/elorafox*/` | Gecko branding: names in about pages, favicons, about logo. |
