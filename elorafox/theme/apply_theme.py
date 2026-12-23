@@ -209,6 +209,19 @@ def acorn_theme(text):
         text = sub1(r"            colorScheme = colorScheme,\n            shapes",
                     "            colorScheme = accentScheme,\n            shapes", text, "MaterialTheme colors")
         text = sub1(r"handleColor = colorScheme\.primary", "handleColor = accentScheme.primary", text, "handle color")
+    if "accentColors" not in text:
+        text = sub1(r"        colors = colors\.withEloraAccent\(colorScheme\),\n        gradients = gradients,\n",
+                    "        colors = accentColors,\n        gradients = accentGradients,\n", text, "AcornTheme gradients")
+        text = sub1(r"    val accentScheme = colorScheme\.withEloraAccent\(\)\n",
+                    r"\g<0>    val accentColors = colors.withEloraAccent(colorScheme)\n"
+                    "    val accentGradients =\n        remember(gradients, colorScheme.surface, EloraAccent.current) {\n"
+                    "            gradients.withEloraAccent(colorScheme)\n        }\n", text, "accent scheme")
+        text = sub1(r"backgroundColor = colors\.selectedText", "backgroundColor = accentColors.selectedText", text,
+                    "selected text")
+        if "import androidx.compose.runtime.remember\n" not in text:
+            text = sub1(r"import androidx\.compose\.runtime\.staticCompositionLocalOf\n|"
+                        r"import androidx\.compose\.runtime\.ReadOnlyComposable\n",
+                        r"\g<0>import androidx.compose.runtime.remember\n", text, "imports")
     return text
 
 
@@ -319,7 +332,8 @@ def main():
     edit(res / "values/styles.xml", xml_styles)
     edit(android / "fenix/app/nimbus.fml.yaml", nimbus)
     fonts(base)
-    accents.write(theme, res, LIGHT, DARK, OLED)
+    shutil.copy(HERE / "EloraProgressBar.kt", base / "java/mozilla/components/compose/base/progressbar")
+    accents.write(theme, res, LIGHT, DARK, OLED, GRADIENT.values())
 
 
 if __name__ == "__main__":

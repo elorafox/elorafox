@@ -191,6 +191,18 @@ EDITS = {
     ],
     # --- Slimmer buttons when many of them share a phone's width ---
     COMPOSE + "ui/FullDisplayToolbar.kt": [
+        # A loading bar that glides
+        ("""import mozilla.components.compose.base.progressbar.AnimatedProgressBar
+""", """import mozilla.components.compose.base.progressbar.EloraProgressBar
+"""),
+        ("""                AnimatedProgressBar(
+                    progress = progressBarConfig.progress,
+                    color = progressBarConfig.color,
+                    trackColor = Color.Transparent,
+""", """                EloraProgressBar( // ELORAFOX
+                    progress = progressBarConfig.progress,
+                    color = progressBarConfig.color,
+"""),
         ("""import androidx.compose.material3.HorizontalDivider
 """, """import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize

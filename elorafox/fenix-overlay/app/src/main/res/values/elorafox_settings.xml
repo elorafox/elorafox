@@ -77,6 +77,9 @@
 
     <!-- Appearance -->
     <string name="pref_key_elora_accent" translatable="false">pref_key_elora_accent</string>
+    <string name="elora_tab_bar">Tab bar</string>
+    <string name="elora_tab_bar_show">Show open tabs</string>
+    <string name="elora_tab_bar_show_summary">A row of your tabs next to the address bar</string>
     <string name="elora_accent">Accent color</string>
     <string name="elora_accent_purple">Purple</string>
     <string name="elora_accent_blue">Blue</string>

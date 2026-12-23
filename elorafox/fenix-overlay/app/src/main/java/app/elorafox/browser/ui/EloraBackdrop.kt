@@ -5,7 +5,6 @@
 package app.elorafox.browser.ui
 
 import android.graphics.Bitmap
-import android.graphics.Color as AndroidColor
 import android.graphics.Rect
 import android.os.Handler
 import android.os.HandlerThread
@@ -18,6 +17,7 @@ import android.view.Window
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -30,6 +30,13 @@ private const val SHRINK = 8
 private const val BLUR_RADIUS_DP = 24f
 private const val BLUR_PASSES = 3
 private const val RADIUS_TO_BOX = 0.58f
+
+/** Blurring makes colors dull. This brings them back, as in colored glass. */
+private const val COLOR_BOOST = 1.35f
+
+private const val SAMPLE_STEP = 17
+private const val IGNORED_SHARE = 0.05f
+private const val HALF = 0.5f
 
 private const val OPAQUE_BLACK = 0xFF000000.toInt()
 
@@ -45,8 +52,11 @@ class EloraBackdrop
 private constructor(private val picture: Bitmap, val origin: IntOffset, val size: IntSize) {
     val image: ImageBitmap = picture.asImageBitmap()
 
-    /** The average color of the picture in [area], which is in pixels of the screen, or null outside of it. */
-    fun averageColor(area: IntRect): Color? {
+    /**
+     * The color in [area], which is in pixels of the screen, on which [text] is hardest to read, or null outside of the
+     * picture. The hardest few percent don't count.
+     */
+    fun hardestColor(area: IntRect, text: Color): Color? {
         val place = area.translate(-origin)
         val left = (place.left / SHRINK).coerceIn(0, picture.width)
         val top = (place.top / SHRINK).coerceIn(0, picture.height)
@@ -56,11 +66,11 @@ private constructor(private val picture: Bitmap, val origin: IntOffset, val size
         if (count == 0) return null
         val pixels = IntArray(count)
         picture.getPixels(pixels, 0, right - left, left, top, right - left, bottom - top)
-        return Color(
-            red = pixels.sumOf { AndroidColor.red(it) } / count,
-            green = pixels.sumOf { AndroidColor.green(it) } / count,
-            blue = pixels.sumOf { AndroidColor.blue(it) } / count,
-        )
+        // The picture is blurred, so a few of its pixels say enough
+        val fromDark = pixels.filterIndexed { i, _ -> i % SAMPLE_STEP == 0 }.sortedBy { Color(it).luminance() }
+        val skipped = (fromDark.size * IGNORED_SHARE).toInt()
+        val isDarkText = text.luminance() < HALF
+        return Color(if (isDarkText) fromDark[skipped] else fromDark[fromDark.lastIndex - skipped])
     }
 
     companion object {
@@ -89,6 +99,7 @@ private constructor(private val picture: Bitmap, val origin: IntOffset, val size
                 val pixels = windowPicture.pixels()
                 pages.filter { it.isTaken }.forEach { it.fillHole(pixels, windowPicture.width, windowPicture.height) }
                 blur(pixels, windowPicture.width, windowPicture.height, blur.toInt().coerceAtLeast(1))
+                for (i in pixels.indices) pixels[i] = pixels[i].boosted()
                 val blurred =
                     Bitmap.createBitmap(pixels, windowPicture.width, windowPicture.height, Bitmap.Config.ARGB_8888)
                 val backdrop = EloraBackdrop(blurred, IntOffset(origin[0], origin[1]), size)
@@ -181,4 +192,14 @@ private fun blurRows(from: IntArray, to: IntArray, width: Int, height: Int, radi
             add(x - radius, -1)
         }
     }
+}
+
+@Suppress("MagicNumber")
+private fun Int.boosted(): Int {
+    val red = this shr 16 and 0xFF
+    val green = this shr 8 and 0xFF
+    val blue = this and 0xFF
+    val gray = (red * 3 + green * 6 + blue) / 10
+    fun boost(channel: Int) = (gray + (channel - gray) * COLOR_BOOST).toInt().coerceIn(0, 0xFF)
+    return OPAQUE_BLACK or (boost(red) shl 16) or (boost(green) shl 8) or boost(blue)
 }

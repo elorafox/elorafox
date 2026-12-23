@@ -64,7 +64,8 @@ private const val SCREEN_WIDTH_SHARE = 0.6f
 
 /** Room around the panel, inside its window, for the shadow and for the little bounce when it opens. */
 private const val MARGIN_DP = 8
-private const val SHADOW_DP = 6
+private const val SHADOW_MARGIN_DP = 20
+private const val SHADOW_DP = 8
 
 /** Keeps the toolbar, with the menu button, visible next to the open menu. */
 private const val TOOLBAR_DP = 52
@@ -73,12 +74,12 @@ private const val TOOLBAR_DP = 52
 private const val BACKDROP_WAIT_MS = 100L
 
 /** How much of the menu's color covers the blur. It goes up only where the text would be hard to read. */
-private const val CLEAR_ALPHA = 0.5f
+private const val CLEAR_ALPHA = 0.35f
 private const val MAX_ALPHA = 0.8f
 private const val ALPHA_STEP = 0.05f
 private const val READABLE_CONTRAST = 5.5f
 private const val SOLID_ALPHA = 1f
-private const val BORDER_ALPHA = 0.08f
+private const val BORDER_ALPHA = 0.12f
 
 private const val CLOSED_SCALE = 0.8f
 private const val OPEN_DAMPING = 0.65f
@@ -158,7 +159,7 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
         animateFloatAsState(
             targetValue =
                 remember(backdrop, place, panelSize, colors) {
-                    val behind = backdrop?.averageColor(IntRect(place, panelSize))
+                    val behind = backdrop?.hardestColor(IntRect(place, panelSize), colors.onSurface)
                     if (behind == null) SOLID_ALPHA else glassAlpha(colors.surfaceContainerHigh, behind, colors.onSurface)
                 },
             animationSpec = if (isOpening) spring() else snap(),
@@ -173,7 +174,10 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
         )
 
     Box(
-        Modifier.padding(MARGIN_DP.dp).fillMaxWidth().onGloballyPositioned {
+        Modifier.padding(horizontal = MARGIN_DP.dp)
+            .padding(top = MARGIN_DP.dp, bottom = if (dialog?.isAtBottom == true) MARGIN_DP.dp else SHADOW_MARGIN_DP.dp)
+            .fillMaxWidth()
+            .onGloballyPositioned {
             val window = IntArray(2).also(view::getLocationOnScreen)
             panelSize = it.size
             place = it.positionInRoot().round() + IntOffset(window[0], window[1])

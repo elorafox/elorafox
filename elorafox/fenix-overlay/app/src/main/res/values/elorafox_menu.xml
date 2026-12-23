@@ -8,8 +8,9 @@
         <item name="android:windowElevation">0dp</item>
         <item name="android:windowMinWidthMajor">0dp</item>
         <item name="android:windowMinWidthMinor">0dp</item>
-        <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.15</item>
+        <!-- Glass only looks clear if the page around it has the same brightness as the one behind it. Without dimming,
+             Android also keeps the status bar's icons as they were. -->
+        <item name="android:backgroundDimEnabled">false</item>
     </style>
 
     <style name="EloraMenuAnimation.Top" parent="">

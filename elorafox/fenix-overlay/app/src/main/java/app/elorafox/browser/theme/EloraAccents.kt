@@ -6,8 +6,10 @@ package app.elorafox.browser.theme
 
 import android.app.Activity
 import android.content.Context
+import androidx.core.graphics.drawable.toDrawable
 import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.compose.base.theme.Theme
+import mozilla.components.support.ktx.android.content.getColorFromAttr
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.components
@@ -36,6 +38,7 @@ object EloraAccents {
         activity.components.settings.eloraAccent = accent.id
         EloraAccent.current = accent
         applyTo(activity, activity.themeManager.currentTheme)
+        activity.window.setBackgroundDrawable(activity.getColorFromAttr(android.R.attr.windowBackground).toDrawable())
     }
 
     private fun EloraAccent.style(isBlack: Boolean): Int =

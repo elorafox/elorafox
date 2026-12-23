@@ -19,7 +19,7 @@ ACCENTS = {
     "Gray": ("85808F", "5E5A67", 0.25),
 }
 
-PLUM = {"6E4F7E", "F3DAFF", "3B2148", "E3BFF5", "3A2A45"}  # the tertiary colors in apply_theme.py
+PLUM = {"6E4F7E", "F3DAFF", "3B2148", "E3BFF5", "3A2A45", "CDA5E8"}  # the tertiary colors in apply_theme.py
 
 # Light colors that are given instead of worked out. Beige: as measured in ArchiveTune.
 EXACT_LIGHT = {
@@ -48,6 +48,9 @@ PAGE = dict(header="E1ECFA", sheet="FAFBFD", cardSheet="F1F5FC", highlight="EAF2
 ATTRIBUTES = {"inversePrimary": "colorPrimaryInverse", "inverseSurface": "colorSurfaceInverse",
               "inverseOnSurface": "colorOnSurfaceInverse", "background": "android:colorBackground",
               "surfaceTint": None, "surfaceDimVariant": None}
+
+# Older theme attributes, for switches, text fields and the glow at the end of a list
+USES_PRIMARY = ("colorControlActivated", "android:colorControlActivated", "android:colorEdgeEffect")
 
 
 def to_oklch(code):
@@ -84,7 +87,7 @@ def turn(code, accent):
     if accent == "Blue":
         return code
     lightness, chroma, hue = to_oklch(code[-6:])
-    shift = hue - to_oklch(ACCENTS["Blue"][1])[2] if code in PLUM else 0
+    shift = hue - to_oklch(ACCENTS["Blue"][1])[2] if code[-6:] in PLUM else 0
     return code[:-6] + from_oklch(lightness, chroma * strength, to_oklch(primary)[2] + shift)
 
 
@@ -124,7 +127,7 @@ def color(code):
     return f"Color(0x{code if len(code) == 8 else 'FF' + code})"
 
 
-def kotlin(light, dark, oled):
+def kotlin(light, dark, oled, gradient):
     roles = ACCENT_ROLES + SURFACE_ROLES
     entries = []
     for accent, (dot, _, _) in ACCENTS.items():
@@ -136,6 +139,8 @@ def kotlin(light, dark, oled):
             return "".join(f"                {role} = {color(palette[role])},\n" for role in roles)
         pages = {name: turn(code, accent) for name, code in PAGE.items()} | EXACT_PAGE.get(accent, {})
         page = "".join(f"                {name} = {color(code)},\n" for name, code in pages.items())
+        blends = "".join(f"                {color(code)} to {color(turn(code, accent))},\n"
+                         for code in sorted(set(gradient)))
         entries.append(f'''    {accent}(
         id = "{accent.lower()}",
         dot = {color(dot)},
@@ -148,6 +153,9 @@ def kotlin(light, dark, oled):
         dark =
             EloraTones(
 {tones(night)}            ),
+        gradients =
+            mapOf(
+{blends}            ),
     )''')
 
     def copies(names):
@@ -167,6 +175,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import mozilla.components.compose.base.utils.ColorStop
 
 /** The colors of an accent in the light or the dark theme, named like the roles of Material 3. */
 class EloraTones(
@@ -176,13 +185,17 @@ class EloraTones(
 class EloraPageTones(
 {"".join(f"    val {name}: Color,{chr(10)}" for name in PAGE)})
 
-/** An accent color that can be chosen in Settings. [dot] is how it looks there; [id] is how it is saved. */
+/**
+ * An accent color that can be chosen in Settings. [dot] is how it looks there; [id] is how it is saved.
+ * [gradients] has the accent's color for each color of EloraFox's normal gradients.
+ */
 enum class EloraAccent(
     val id: String,
     val dot: Color,
     val page: EloraPageTones,
     val light: EloraTones,
     val dark: EloraTones,
+    val gradients: Map<Color, Color>,
 ) {{
 {("," + chr(10)).join(entries)};
 
@@ -216,6 +229,21 @@ internal fun ColorScheme.withEloraAccent(): ColorScheme {{
     if (surface == blackSurface) return accented
     return accented.copy(
 {copies(SURFACE_ROLES)}        )
+}}
+
+/** Used by the page loading bar, the outline of the current tab and tips. */
+internal fun AcornGradientScheme.withEloraAccent(scheme: ColorScheme): AcornGradientScheme {{
+    if (scheme.accentTones() == null) return this
+    val blends = EloraAccent.current.gradients
+    fun AcornGradient.recolored() =
+        copy(colorStops = colorStops.map {{ ColorStop(it.position, blends[it.color] ?: it.color) }})
+    return AcornGradientScheme(
+        cfr = cfr.recolored(),
+        accent = accent.recolored(),
+        accentSubtle = accentSubtle.recolored(),
+        tabOutline = tabOutline.recolored(),
+        privacyMask = privacyMask.recolored(),
+    )
 }}
 
 internal fun AcornColors.withEloraAccent(scheme: ColorScheme): AcornColors {{
@@ -257,12 +285,17 @@ def xml(light, dark, night):
                 lines.append(f'    <style name="{style}" parent="">')
                 lines += [f'        <item name="{attribute(role)}">@color/elora_{accent.lower()}_{snake(role)}</item>'
                           for role in names]
+                lines += [f'        <item name="{name}">@color/elora_{accent.lower()}_primary</item>'
+                          for name in USES_PRIMARY]
+                if names is roles:  # pure black stays black
+                    # Behind the status bar on web pages
+                    lines.append(f'        <item name="android:windowBackground">@color/elora_{accent.lower()}_surface</item>')
                 lines.append("    </style>")
     return "\n".join(lines + ["</resources>", ""])
 
 
-def write(compose_theme, res, light, dark, oled):
-    (compose_theme / "EloraAccent.kt").write_text(kotlin(light, dark, oled), encoding="utf-8")
+def write(compose_theme, res, light, dark, oled, gradient):
+    (compose_theme / "EloraAccent.kt").write_text(kotlin(light, dark, oled, gradient), encoding="utf-8")
     for folder, night in (("values", False), ("values-night", True)):
         (res / folder / "elora_accents.xml").write_text(xml(light, dark, night), encoding="utf-8")
     print("Added accent colors")

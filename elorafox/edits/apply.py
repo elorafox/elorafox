@@ -17,9 +17,10 @@ import menu  # noqa: E402
 import modes  # noqa: E402
 import protection  # noqa: E402
 import settings  # noqa: E402
+import tab_bar  # noqa: E402
 import toolbar  # noqa: E402
 
-MODULES = (toolbar, homepage, settings, protection, menu, modes, home_design)
+MODULES = (toolbar, homepage, settings, protection, menu, modes, home_design, tab_bar)
 
 
 def main():

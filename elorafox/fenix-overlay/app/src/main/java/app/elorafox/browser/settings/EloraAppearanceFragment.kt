@@ -97,6 +97,9 @@ class EloraAppearanceFragment : Fragment() {
             EloraSectionTitle(stringResource(R.string.elora_toolbar_buttons), palette.accent)
             ToolbarButtonsCard(settings, palette)
 
+            EloraSectionTitle(stringResource(R.string.elora_tab_bar), palette.accent)
+            TabBarCard(settings, palette)
+
             EloraSectionTitle(stringResource(R.string.elora_settings_homepage), palette.accent)
             EloraCard {
                 EloraLinkRow(
@@ -374,6 +377,23 @@ private fun ToolbarButtonsCard(settings: Settings, palette: EloraPalette) {
         ButtonSwitch(R.string.elora_toolbar_reload, settings.eloraToolbarReload, palette) {
             settings.eloraToolbarReload = it
         }
+    }
+}
+
+@Composable
+private fun TabBarCard(settings: Settings, palette: EloraPalette) {
+    var isShown by remember { mutableStateOf(settings.isTabStripEnabled) }
+    EloraCard {
+        EloraSwitchRow(
+            title = stringResource(R.string.elora_tab_bar_show),
+            summary = stringResource(R.string.elora_tab_bar_show_summary),
+            checked = isShown,
+            palette = palette,
+            onChange = {
+                isShown = it
+                settings.isTabStripEnabled = it
+            },
+        )
     }
 }
 
