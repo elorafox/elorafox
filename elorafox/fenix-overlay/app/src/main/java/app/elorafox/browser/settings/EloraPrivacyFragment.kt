@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import app.elorafox.browser.withInsetsInsideWindowPadding
 import kotlin.system.exitProcess
 import mozilla.components.feature.addons.Addon
 import mozilla.components.support.webextensions.WebExtensionSupport
@@ -62,7 +63,7 @@ class EloraPrivacyFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         content {
             FirefoxTheme { Screen() }
-        }
+        }.withInsetsInsideWindowPadding()
 
     private fun open(destination: Int, sectionId: String? = null) =
         openEloraPage(R.id.eloraPrivacyFragment, destination, sectionId)

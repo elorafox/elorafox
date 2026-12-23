@@ -15,6 +15,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,19 +34,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
@@ -56,19 +60,24 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.mozilla.fenix.R
+import org.mozilla.fenix.ext.components
 
 private const val CORNER_DP = 24
 private const val MIN_WIDTH_DP = 244
 private const val MAX_WIDTH_DP = 320
 private const val SCREEN_WIDTH_SHARE = 0.6f
 
-/** Room around the panel, inside its window, for the shadow and for the little bounce when it opens. */
+/** Between the panel and the edge of the screen. */
 private const val MARGIN_DP = 8
-private const val SHADOW_MARGIN_DP = 20
-private const val SHADOW_DP = 8
+
+/** Room on the other sides of the panel, inside its window. Without it, the window would cut off the soft shadow. */
+private const val ROOM_DP = 32
+private const val SHADOW_RADIUS_DP = 22
+private const val SHADOW_DROP_DP = 6
+private const val SHADOW_ALPHA = 0.2f
 
 /** Keeps the toolbar, with the menu button, visible next to the open menu. */
-private const val TOOLBAR_DP = 52
+private const val TOOLBAR_DP = 60
 
 /** How long the menu waits for the picture behind it, so that it is frosted from the start. */
 private const val BACKDROP_WAIT_MS = 100L
@@ -98,6 +107,9 @@ class EloraMenuDialog(private val activity: Activity, val isAtBottom: Boolean) :
     var backdrop by mutableStateOf<EloraBackdrop?>(null)
         private set
 
+    /** Without blur, the menu is solid. */
+    val isBlurred = activity.components.settings.eloraBlur
+
     init {
         setCanceledOnTouchOutside(true)
     }
@@ -109,9 +121,9 @@ class EloraMenuDialog(private val activity: Activity, val isAtBottom: Boolean) :
         val screenWidthDp = context.resources.configuration.screenWidthDp
         val widthDp = (screenWidthDp * SCREEN_WIDTH_SHARE).coerceIn(MIN_WIDTH_DP.toFloat(), MAX_WIDTH_DP.toFloat())
 
-        window.setLayout(((widthDp + 2 * MARGIN_DP) * density).toInt(), LayoutParams.WRAP_CONTENT)
+        window.setLayout(((widthDp + MARGIN_DP + ROOM_DP) * density).toInt(), LayoutParams.WRAP_CONTENT)
         window.setGravity((if (isAtBottom) Gravity.BOTTOM else Gravity.TOP) or Gravity.END)
-        window.attributes = window.attributes.apply { y = (TOOLBAR_DP * density).toInt() }
+        window.attributes = window.attributes.apply { y = ((TOOLBAR_DP - ROOM_DP) * density).toInt() }
         // The panel opens with its own animation, see EloraMenuPanel
         window.setWindowAnimations(
             if (isAtBottom) R.style.EloraMenuAnimation_Bottom else R.style.EloraMenuAnimation_Top
@@ -119,7 +131,7 @@ class EloraMenuDialog(private val activity: Activity, val isAtBottom: Boolean) :
         // Keep the status bar's icons as they are over the page
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
             WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars
-        if (backdrop == null) EloraBackdrop.capture(activity.window) { backdrop = it }
+        if (isBlurred && backdrop == null) EloraBackdrop.capture(activity.window) { backdrop = it }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -143,7 +155,7 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
     val alpha = remember { Animatable(0f) }
     var isOpening by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (dialog != null) {
+        if (dialog?.isBlurred == true) {
             withTimeoutOrNull(BACKDROP_WAIT_MS) { snapshotFlow { dialog.backdrop }.first { it != null } }
         }
         isOpening = true
@@ -153,13 +165,24 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
 
     val backdrop = dialog?.backdrop
     val colors = MaterialTheme.colorScheme
-    var place by remember { mutableStateOf(IntOffset.Zero) } // of the panel, on the screen
-    var panelSize by remember { mutableStateOf(IntSize.Zero) }
+    var windowPlace by remember { mutableStateOf(IntRect.Zero) } // on the screen
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val panel =
+        with(LocalDensity.current) {
+            val room = ROOM_DP.dp.roundToPx()
+            val margin = MARGIN_DP.dp.roundToPx()
+            IntRect(
+                left = windowPlace.left + if (isLtr) room else margin,
+                top = windowPlace.top + room,
+                right = windowPlace.right - if (isLtr) margin else room,
+                bottom = windowPlace.bottom - room,
+            )
+        }
     val tint by
         animateFloatAsState(
             targetValue =
-                remember(backdrop, place, panelSize, colors) {
-                    val behind = backdrop?.hardestColor(IntRect(place, panelSize), colors.onSurface)
+                remember(backdrop, panel, colors) {
+                    val behind = backdrop?.hardestColor(panel, colors.onSurface)
                     if (behind == null) SOLID_ALPHA else glassAlpha(colors.surfaceContainerHigh, behind, colors.onSurface)
                 },
             animationSpec = if (isOpening) spring() else snap(),
@@ -167,35 +190,41 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
         )
     val view = LocalView.current
     val shape = RoundedCornerShape(CORNER_DP.dp)
-    val corner =
-        TransformOrigin(
-            pivotFractionX = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else 0f,
-            pivotFractionY = if (dialog?.isAtBottom == true) 1f else 0f,
+    val shadow =
+        Shadow(
+            radius = SHADOW_RADIUS_DP.dp,
+            color = Color.Black.copy(alpha = SHADOW_ALPHA),
+            offset = DpOffset(0.dp, SHADOW_DROP_DP.dp),
         )
 
     Box(
-        Modifier.padding(horizontal = MARGIN_DP.dp)
-            .padding(top = MARGIN_DP.dp, bottom = if (dialog?.isAtBottom == true) MARGIN_DP.dp else SHADOW_MARGIN_DP.dp)
-            .fillMaxWidth()
+        Modifier.fillMaxWidth()
             .onGloballyPositioned {
-            val window = IntArray(2).also(view::getLocationOnScreen)
-            panelSize = it.size
-            place = it.positionInRoot().round() + IntOffset(window[0], window[1])
-        }
+                val window = IntArray(2).also(view::getLocationOnScreen)
+                windowPlace = IntRect(it.positionInRoot().round() + IntOffset(window[0], window[1]), it.size)
+            }
+            // The room for the shadow looks like a part of the page, so touching it closes the menu too
+            .pointerInput(dialog) { detectTapGestures { dialog?.cancel() } }
+            // The shadow is inside of this layer, so it grows and fades together with the panel
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+                this.alpha = alpha.value
+                val x = MARGIN_DP.dp.toPx() / size.width
+                val y = ROOM_DP.dp.toPx() / size.height
+                transformOrigin =
+                    TransformOrigin(if (isLtr) 1f - x else x, if (dialog?.isAtBottom == true) 1f - y else y)
+            }
+            .padding(start = ROOM_DP.dp, top = ROOM_DP.dp, end = MARGIN_DP.dp, bottom = ROOM_DP.dp)
     ) {
         Box(
             Modifier.fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                    this.alpha = alpha.value
-                    transformOrigin = corner
-                }
-                .shadow(SHADOW_DP.dp, shape)
+                .dropShadow(shape, shadow)
                 .clip(shape)
+                .pointerInput(Unit) { detectTapGestures {} }
                 .drawBehind {
                     if (backdrop != null) {
-                        drawImage(backdrop.image, dstOffset = backdrop.origin - place, dstSize = backdrop.size)
+                        drawImage(backdrop.image, dstOffset = backdrop.origin - panel.topLeft, dstSize = backdrop.size)
                     }
                     drawRect(colors.surfaceContainerHigh.copy(alpha = tint))
                     if (backdrop != null) drawRect(EloraGrain)

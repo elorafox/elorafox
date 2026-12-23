@@ -32,6 +32,7 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroupAdapter
 import androidx.recyclerview.widget.RecyclerView
+import app.elorafox.browser.insetsInsideWindowPadding
 import com.google.android.material.R as materialR
 import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.support.ktx.android.content.getColorFromAttr
@@ -109,7 +110,7 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
     val bottomSpace = BOTTOM_SPACE_DP.dp(context).toInt()
     ViewCompat.setOnApplyWindowInsetsListener(page) { view, insets ->
         val space =
-            insets.getInsets(
+            view.insetsInsideWindowPadding(insets).getInsets(
                 WindowInsetsCompat.Type.systemBars() or
                     WindowInsetsCompat.Type.displayCutout() or
                     WindowInsetsCompat.Type.ime()

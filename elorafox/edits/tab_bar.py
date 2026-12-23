@@ -88,6 +88,10 @@ EDITS = {
     ],
     # --- The look ---
     FENIX + "browser/tabstrip/TabStrip.kt": [
+        ("private val minTabStripItemWidth = 130.dp", "private val minTabStripItemWidth = 152.dp"),
+        ("""                imageResource = R.drawable.ic_firefox,
+""", """                imageResource = R.drawable.elora_logo, // ELORAFOX
+"""),
         ("private val tabItemHeight = 40.dp", "private val tabItemHeight = 34.dp"),
         ("""    val backgroundColor = colors.tabItemBackgroundColors.get(state.isSelected)
 """, """    val backgroundColor by // ELORAFOX: fades from tab to tab
@@ -121,5 +125,21 @@ EDITS = {
 """, """                activeColor = MaterialTheme.colorScheme.onSurface,
                 inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant, // ELORAFOX
 """),
+    ],
+    # --- The homepage's icon in lists of tabs ---
+    FENIX + "tabstray/ui/tabitems/TabGridTabItem.kt": [
+        ("painter = painterResource(id = R.drawable.ic_firefox),", "painter = painterResource(id = R.drawable.elora_logo),"),
+    ],
+    FENIX + "compose/ThumbnailImage.kt": [
+        ("""        } else if (tabUrl == ABOUT_HOME_URL) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_firefox),
+""", """        } else if (tabUrl == ABOUT_HOME_URL) {
+            Image(
+                painter = painterResource(id = R.drawable.elora_logo), // ELORAFOX
+"""),
+    ],
+    FENIX + "components/menu/MenuFragment.kt": [
+        ("icon = MenuItemIconRes(R.drawable.ic_firefox),", "icon = MenuItemIconRes(R.drawable.elora_logo),"),
     ],
 }

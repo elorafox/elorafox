@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import app.elorafox.browser.withInsetsInsideWindowPadding
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.hideToolbar
@@ -90,7 +91,7 @@ class EloraSettingsFragment : Fragment() {
                     onOpen = { openEloraPage(R.id.eloraSettingsFragment, it.destination, it.sectionId) },
                 )
             }
-        }
+        }.withInsetsInsideWindowPadding()
 }
 
 private const val SLIDE_SHARE = 8 // of the width

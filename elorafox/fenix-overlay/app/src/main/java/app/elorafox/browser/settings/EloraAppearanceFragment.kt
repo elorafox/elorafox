@@ -52,6 +52,7 @@ import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import app.elorafox.browser.theme.EloraAccents
+import app.elorafox.browser.withInsetsInsideWindowPadding
 import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.HomeActivity
@@ -72,7 +73,7 @@ class EloraAppearanceFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         content {
             FirefoxTheme { Screen() }
-        }
+        }.withInsetsInsideWindowPadding()
 
     private fun open(destination: Int) = openEloraPage(R.id.eloraAppearanceFragment, destination)
 
@@ -90,6 +91,9 @@ class EloraAppearanceFragment : Fragment() {
 
             EloraSectionTitle(stringResource(R.string.elora_accent), palette.accent)
             AccentCard(palette) { EloraAccents.choose(requireActivity() as HomeActivity, it) }
+
+            Spacer(Modifier.height(10.dp))
+            BlurCard(settings, palette)
 
             EloraSectionTitle(stringResource(R.string.elora_toolbar_position), palette.accent)
             ToolbarPositionCard(settings, palette)
@@ -377,6 +381,23 @@ private fun ToolbarButtonsCard(settings: Settings, palette: EloraPalette) {
         ButtonSwitch(R.string.elora_toolbar_reload, settings.eloraToolbarReload, palette) {
             settings.eloraToolbarReload = it
         }
+    }
+}
+
+@Composable
+private fun BlurCard(settings: Settings, palette: EloraPalette) {
+    var isBlurred by remember { mutableStateOf(settings.eloraBlur) }
+    EloraCard {
+        EloraSwitchRow(
+            title = stringResource(R.string.elora_blur),
+            summary = stringResource(R.string.elora_blur_summary),
+            checked = isBlurred,
+            palette = palette,
+            onChange = {
+                isBlurred = it
+                settings.eloraBlur = it
+            },
+        )
     }
 }
 

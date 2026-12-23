@@ -7,7 +7,7 @@
     <string name="pref_key_elora_font_size" translatable="false">pref_key_elora_font_size</string>
     <string name="elora_font_size">Font size</string>
     <string name="elora_settings_brand" translatable="false">EloraFox</string>
-    <string name="elora_settings_tagline">Privacy-focused browser</string>
+    <string name="elora_settings_tagline">Beauty, simplicity, privacy</string>
     <string name="elora_settings_homepage">Homepage</string>
     <string name="elora_settings_general">General</string>
     <string name="elora_settings_general_summary">Language, sync, downloads, and accessibility</string>
@@ -77,6 +77,9 @@
 
     <!-- Appearance -->
     <string name="pref_key_elora_accent" translatable="false">pref_key_elora_accent</string>
+    <string name="pref_key_elora_blur" translatable="false">pref_key_elora_blur</string>
+    <string name="elora_blur">Blurred menus</string>
+    <string name="elora_blur_summary">Turn off if menus open slowly on your phone</string>
     <string name="elora_tab_bar">Tab bar</string>
     <string name="elora_tab_bar_show">Show open tabs</string>
     <string name="elora_tab_bar_show_summary">A row of your tabs next to the address bar</string>

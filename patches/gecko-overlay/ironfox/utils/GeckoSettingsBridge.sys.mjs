@@ -693,6 +693,9 @@ function intPrefHasUISetting(pref) {
   */
 function stringPrefHasUISetting(pref) {
   const stringPrefs = [
+    // ELORAFOX: no setting of its own, EloraUblock.kt picks fewer lists on phones with little memory
+    "browser.ironfox.uBO.assetsBootstrapLocation",
+
     // Fenix
     "browser.ironfox.fenix.autoplayBlockingPolicy",
     "browser.ironfox.fenix.prefersColorScheme",

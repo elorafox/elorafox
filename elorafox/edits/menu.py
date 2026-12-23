@@ -441,4 +441,18 @@ import androidx.compose.foundation.shape.CircleShape
                     shape = MaterialTheme.shapes.large,
 """),
     ],
+    # --- The pages slide in, like all others ---
+    FENIX + "components/menu/MenuHost.kt": [
+        ("""            navOptions = NavOptions.Builder().setPopUpTo(R.id.menuFragment, true).build(),
+""", """            navOptions =
+                NavOptions.Builder()
+                    .setPopUpTo(R.id.menuFragment, true)
+                    .slideToPage(navController, directions) // ELORAFOX
+                    .build(),
+"""),
+        ("""import org.mozilla.fenix.R
+""", """import app.elorafox.browser.menu.slideToPage
+import org.mozilla.fenix.R
+"""),
+    ],
 }

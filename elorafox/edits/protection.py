@@ -21,11 +21,36 @@ EDITS = {
         ("""        if (!shouldShowOnboarding) {
             lifecycleScope.launch(IO) {
                 showFullscreenMessageIfNeeded(applicationContext)
-""", """        app.elorafox.browser.EloraUblock.installOnce(components) // ELORAFOX
+""", """        app.elorafox.browser.EloraUblock.installOnce(this, components) // ELORAFOX
 
         if (!shouldShowOnboarding) {
             lifecycleScope.launch(IO) {
                 showFullscreenMessageIfNeeded(applicationContext)
+"""),
+    ],
+    # A page that leaves keeps its distance to the status bar, see EloraInsets.kt
+    FENIX + "e2e/EdgeToEdgeFragmentLifecycleCallbacks.kt": [
+        ("""class EdgeToEdgeFragmentLifecycleCallbacks : FragmentLifecycleCallbacks() {
+""", """class EdgeToEdgeFragmentLifecycleCallbacks : FragmentLifecycleCallbacks() {
+    private val eloraPages = app.elorafox.browser.EloraPageHolder() // ELORAFOX
+"""),
+        ("""            fragment.view?.doOnAttach {
+                when (fragment is SystemInsetsPaddedFragment) {
+                    true -> setupPersistentInsets()
+                    else -> clearPersistentInsets()
+                }
+            }
+""", """            fragment.view?.doOnAttach { page ->
+                val isPage = fragment.parentFragment is NavHostFragment // ELORAFOX
+                when (fragment is SystemInsetsPaddedFragment) {
+                    true -> setupPersistentInsets()
+                    else -> {
+                        if (isPage) eloraPages.beforeClearing(this, page) // ELORAFOX
+                        clearPersistentInsets()
+                    }
+                }
+                if (isPage) eloraPages.onShown(page) // ELORAFOX
+            }
 """),
     ],
     # Let the preset install through, but nothing else

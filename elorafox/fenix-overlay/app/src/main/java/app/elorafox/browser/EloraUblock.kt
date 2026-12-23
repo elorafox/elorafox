@@ -4,12 +4,15 @@
 
 package app.elorafox.browser
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import mozilla.components.concept.engine.Engine
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.webextensions.WebExtensionSupport
 import org.ironfoxoss.ironfox.utils.IFAddonUtils
+import org.ironfoxoss.ironfox.utils.getPref
 import org.ironfoxoss.ironfox.utils.setDefaultPref
 import org.mozilla.fenix.components.Components
 
@@ -18,6 +21,12 @@ private const val ONBOARDING_COMPLETED_PREF = "browser.ironfox.onboardingComplet
 
 /** How long to keep ignoring prompts from our own install after it ended: they can arrive a moment later. */
 private const val PROMPT_GRACE_MS = 3_000L
+
+/** Where uBlock Origin gets the list of its filter lists from, and which of them are on at first. */
+private const val LISTS_PREF = "browser.ironfox.uBO.assetsBootstrapLocation"
+
+/** uBlock Origin's own choice of filter lists, which is part of the add-on. */
+private const val OWN_LISTS = "assets/assets.json"
 
 /**
  * Installs uBlock Origin from addons.mozilla.org the first time EloraFox runs, without asking. If that fails, for
@@ -35,15 +44,35 @@ object EloraUblock {
     /** Whether a prompt about the add-on [id] comes from the preset install. */
     fun owns(id: String) = isInstalling && id == IFAddonUtils.UBLOCK_ORIGIN.id
 
+    /**
+     * IronFox turns on 27 filter lists. On a phone with 2 GB, uBlock Origin runs out of memory while it prepares them,
+     * and Android closes the whole browser. Such phones get uBlock Origin's own choice of lists instead.
+     */
+    private suspend fun useFewerListsIfNeeded(context: Context, engine: Engine) {
+        if (!EloraPhone.hasLittleMemory(context)) return
+        // IronFox's bridge always writes the default value, so this has to be done on every start
+        setDefaultPref(engine, LISTS_PREF, OWN_LISTS)
+        if (getPref(engine, LISTS_PREF) != OWN_LISTS) logger.error("uBlock Origin still uses all filter lists")
+    }
+
     /** Installs uBlock Origin unless that has already been done. */
-    fun installOnce(components: Components) {
+    fun installOnce(context: Context, components: Components) {
         val settings = components.settings
-        if (isInstalling || settings.eloraUblockInstalled) return
+        if (isInstalling) return
+        if (settings.eloraUblockInstalled) {
+            components.applicationScope.launch(Dispatchers.Main) {
+                // Before that, the engine doesn't take settings yet
+                WebExtensionSupport.awaitInitialization()
+                useFewerListsIfNeeded(context.applicationContext, components.core.engine)
+            }
+            return
+        }
         isInstalling = true
 
         components.applicationScope.launch(Dispatchers.Main) {
             try {
                 WebExtensionSupport.awaitInitialization()
+                useFewerListsIfNeeded(context.applicationContext, components.core.engine)
                 if (WebExtensionSupport.installedExtensions.containsKey(IFAddonUtils.UBLOCK_ORIGIN.id)) {
                     settings.eloraUblockInstalled = true
                     return@launch

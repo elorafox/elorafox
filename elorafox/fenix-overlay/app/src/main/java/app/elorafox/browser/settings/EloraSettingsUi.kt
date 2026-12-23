@@ -148,8 +148,8 @@ internal fun Fragment.openEloraPage(@IdRes from: Int, @IdRes destination: Int, s
             anim {
                 enter = R.anim.elora_page_in
                 exit = R.anim.elora_page_out
-                popEnter = R.anim.elora_page_back_in
-                popExit = R.anim.elora_page_back_out
+                popEnter = R.anim.slide_in_left
+                popExit = R.anim.slide_out_right
             }
         },
     )

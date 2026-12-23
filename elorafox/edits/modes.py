@@ -34,6 +34,16 @@ EDITS = {
 
     val shouldUseAutoBatteryTheme by
 """),
+        ("""    var isDynamicToolbarEnabled by
+""", """    /** ELORAFOX: whether menus show a blurred picture of the page. Off at first on phones with little memory. */
+    var eloraBlur by
+        booleanPreference(
+            appContext.getPreferenceKey(R.string.pref_key_elora_blur),
+            default = { !app.elorafox.browser.EloraPhone.hasLittleMemory(appContext) },
+        )
+
+    var isDynamicToolbarEnabled by
+"""),
     ],
     FENIX + "HomeActivity.kt": [
         ("""        themeManager = createThemeManager()

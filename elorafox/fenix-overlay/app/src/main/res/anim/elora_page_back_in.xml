@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ELORAFOX: settings pages slide and fade -->
+<!-- ELORAFOX: settings pages slide and fade. The homepage takes a moment to be built again, so the slide waits for it -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:startOffset="100"
     android:duration="250"
     android:interpolator="@android:interpolator/fast_out_slow_in">
     <translate
