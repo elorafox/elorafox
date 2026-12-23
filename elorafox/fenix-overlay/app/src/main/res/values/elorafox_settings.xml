@@ -27,7 +27,7 @@
     <string name="elora_settings_data">Data &amp; services</string>
     <string name="elora_settings_data_summary">History, cache, sync, and translations</string>
     <string name="elora_settings_developer">Developer</string>
-    <string name="elora_settings_developer_summary">Browser engine logs and secret settings</string>
+    <string name="elora_settings_developer_summary">Browser engine logs</string>
 
     <!-- Basic and Advanced mode -->
     <string name="pref_key_elora_advanced_mode" translatable="false">pref_key_elora_advanced_mode</string>

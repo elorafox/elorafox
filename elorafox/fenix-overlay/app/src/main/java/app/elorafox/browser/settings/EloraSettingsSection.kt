@@ -71,14 +71,16 @@ enum class EloraSettingsSection(val id: String, @StringRes val title: Int, priva
     /** Leaves only this section on the screen, plus the preference with the key [keep], if any. */
     fun applyTo(fragment: PreferenceFragmentCompat, keep: String?, showDebugTools: Boolean) {
         val keys = hidden.map { fragment.getString(it) }.toMutableList()
-        if (this == General && !showDebugTools) {
-            // Without the debugging tools, the About category would be an empty title
+        if ((this == General || this == Developer) && !showDebugTools) {
+            // Without Mozilla's secret settings, which a few taps on the logo in About unlock until the app restarts,
+            // the About category would be an empty title
             keys += fragment.getString(R.string.pref_key_elora_category_about)
         }
         keys.filter { it != keep }.forEach { fragment.findPreference<Preference>(it)?.isVisible = false }
         if (this == Developer) {
-            // Firefox only shows these after a few taps on the logo in About
-            shownForDevelopers.forEach { fragment.findPreference<Preference>(fragment.getString(it))?.isVisible = true }
+            // Firefox hides this until a few taps on the logo in About. It is harmless
+            fragment.findPreference<Preference>(fragment.getString(R.string.pref_key_enable_gecko_logs))?.isVisible =
+                true
         }
         if (this == Privacy) {
             // The page already has this title
@@ -87,9 +89,6 @@ enum class EloraSettingsSection(val id: String, @StringRes val title: Int, priva
                 ?.layoutResource = R.layout.preference_category_empty
         }
     }
-
-    private val shownForDevelopers: List<Int>
-        get() = listOf(R.string.pref_key_enable_gecko_logs, R.string.pref_key_debug_settings)
 
     companion object {
         const val ARGUMENT = "elora_section"
