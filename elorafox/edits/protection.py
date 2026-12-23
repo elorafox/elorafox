@@ -43,7 +43,10 @@ EDITS = {
 """, """            fragment.view?.doOnAttach { page ->
                 val isPage = fragment.parentFragment is NavHostFragment // ELORAFOX
                 when (fragment is SystemInsetsPaddedFragment) {
-                    true -> setupPersistentInsets()
+                    true -> {
+                        if (isPage) eloraPages.beforeSetting(this, page) // ELORAFOX
+                        setupPersistentInsets()
+                    }
                     else -> {
                         if (isPage) eloraPages.beforeClearing(this, page) // ELORAFOX
                         clearPersistentInsets()

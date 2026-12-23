@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
@@ -83,11 +84,16 @@ private const val TOOLBAR_DP = 60
 private const val BACKDROP_WAIT_MS = 100L
 
 /** How much of the menu's color covers the blur. It goes up only where the text would be hard to read. */
-private const val CLEAR_ALPHA = 0.35f
+private const val CLEAR_ALPHA = 0.22f
 private const val MAX_ALPHA = 0.8f
-private const val ALPHA_STEP = 0.05f
-private const val READABLE_CONTRAST = 5.5f
+private const val ALPHA_STEP = 0.02f
+private const val READABLE_CONTRAST = 5f
+
+/** How much deeper the glass is than the menu's color. Deeper glass is readable while it covers less of the blur. */
+private const val GLASS_DEPTH = 0.5f
+
 private const val SOLID_ALPHA = 1f
+private const val HALF = 0.5f
 private const val BORDER_ALPHA = 0.12f
 
 private const val CLOSED_SCALE = 0.8f
@@ -178,12 +184,17 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
                 bottom = windowPlace.bottom - room,
             )
         }
+    val glass =
+        remember(colors) {
+            val deepest = if (colors.onSurface.luminance() > HALF) Color.Black else Color.White
+            lerp(colors.surfaceContainerHigh, deepest, GLASS_DEPTH)
+        }
     val tint by
         animateFloatAsState(
             targetValue =
-                remember(backdrop, panel, colors) {
+                remember(backdrop, panel, colors, glass) {
                     val behind = backdrop?.hardestColor(panel, colors.onSurface)
-                    if (behind == null) SOLID_ALPHA else glassAlpha(colors.surfaceContainerHigh, behind, colors.onSurface)
+                    if (behind == null) SOLID_ALPHA else glassAlpha(glass, behind, colors.onSurface)
                 },
             animationSpec = if (isOpening) spring() else snap(),
             label = "frost",
@@ -226,7 +237,7 @@ fun EloraMenuPanel(dialog: EloraMenuDialog?, snackbarHostState: SnackbarHostStat
                     if (backdrop != null) {
                         drawImage(backdrop.image, dstOffset = backdrop.origin - panel.topLeft, dstSize = backdrop.size)
                     }
-                    drawRect(colors.surfaceContainerHigh.copy(alpha = tint))
+                    drawRect(if (backdrop == null) colors.surfaceContainerHigh else glass.copy(alpha = tint))
                     if (backdrop != null) drawRect(EloraGrain)
                 }
                 .border(1.dp, colors.onSurface.copy(alpha = BORDER_ALPHA), shape)

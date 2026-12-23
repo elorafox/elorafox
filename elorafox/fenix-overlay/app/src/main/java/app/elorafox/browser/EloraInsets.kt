@@ -5,9 +5,12 @@
 package app.elorafox.browser
 
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.Window
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnDetach
 import java.lang.ref.WeakReference
 
 /*
@@ -30,6 +33,43 @@ class EloraPageHolder {
         if (leaving == null || leaving === next || !leaving.isAttachedToWindow) return
         leaving.translationX += root.paddingLeft
         leaving.translationY += root.paddingTop
+    }
+
+    /**
+     * To be called right before [window] gets its padding back for [next]. The padding only arrives with the next
+     * insets, so the page that leaves is moved right before the first frame that has it.
+     */
+    fun beforeSetting(window: Window, next: View) {
+        val root = window.decorView.findViewById<ViewGroup>(android.R.id.content)
+        val leaving = shown.get()
+        if (leaving == null || leaving === next || !leaving.isAttachedToWindow || root.paddingTop != 0) return
+        root.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    val isSet = root.paddingTop != 0
+                    if (isSet && leaving.isAttachedToWindow) {
+                        leaving.translationX -= root.paddingLeft
+                        leaving.translationY -= root.paddingTop
+                        leaving.drawOverPaddingOf(root)
+                    }
+                    if (isSet || !leaving.isAttachedToWindow) root.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            },
+        )
+    }
+
+    /** Lets this page draw behind the status bar until it is gone, even though [root] has a padding there. */
+    private fun View.drawOverPaddingOf(root: ViewGroup) {
+        val parents = generateSequence(parent as? ViewGroup) { if (it === root) null else it.parent as? ViewGroup }
+        val clipping = parents.filter { it.clipChildren }.toList()
+        val clippedToPadding = root.clipToPadding
+        clipping.forEach { it.clipChildren = false }
+        root.clipToPadding = false
+        doOnDetach {
+            clipping.forEach { it.clipChildren = true }
+            root.clipToPadding = clippedToPadding
+        }
     }
 
     /** To be called once the window's padding is right for [page]. */
