@@ -10,11 +10,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import mozilla.components.compose.base.R
 
-/** Poppins, EloraFox's typeface. Scripts it lacks fall back to the system font. */
+/**
+ * Poppins, EloraFox's typeface. Scripts it lacks fall back to the system font. There is no medium weight on purpose:
+ * such text is set in the regular one, as in ArchiveTune.
+ */
 val EloraFontFamily =
     FontFamily(
         Font(R.font.elora_poppins_regular, FontWeight.Normal),
-        Font(R.font.elora_poppins_medium, FontWeight.Medium),
         Font(R.font.elora_poppins_semibold, FontWeight.SemiBold),
         Font(R.font.elora_poppins_bold, FontWeight.Bold),
     )

@@ -131,13 +131,13 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var historyEnabled by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_ironfox_history_enabled),
-      default = false,
+      default = true, // ELORAFOX: keep browsing history
     )
 
   var historyEnabledCachedValue by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_ironfox_history_enabled_cached_value),
-      default = false,
+      default = true, // ELORAFOX: keep browsing history
     )
 
   var historyMetadataUIFeatureCachedValue by

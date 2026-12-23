@@ -205,7 +205,7 @@
 
     <!-- Whether we should enable browsing history -->
     <androidx.preference.SwitchPreference
-      android:defaultValue="false"
+      android:defaultValue="true"
       android:key="@string/pref_key_ironfox_history_enabled"
       android:summary="@string/restart_required_summary"
       android:title="@string/preference_ironfox_history_enabled"

@@ -125,7 +125,7 @@ XML_EXTRA_LIGHT_ONLY = {  # no night variant: used by private mode
 }
 
 CORNERS = {"extraSmall": 8, "small": 12, "medium": 18, "large": 24, "extraLarge": 32}
-FONT_WEIGHTS = {"regular": ("Normal", 400), "medium": ("Medium", 500), "semibold": ("SemiBold", 600), "bold": ("Bold", 700)}
+FONT_WEIGHTS = {"regular": ("Normal", 400), "semibold": ("SemiBold", 600), "bold": ("Bold", 700)}
 
 # ------------------------------------------------------------------------------
 
@@ -282,9 +282,27 @@ def xml_colors(night):
     return run
 
 
+MATERIAL_TEXT = "TextAppearance.MaterialComponents."
+LAYOUT_TEXTS = ("Body1", "Body2", "Button", "Caption", "Subtitle1")
+FONT_ITEMS = ('        <item name="android:fontFamily">@font/elora_poppins</item>\n'
+              '        <item name="fontFamily">@font/elora_poppins</item>\n')
+
+
+def xml_layout(text):
+    return text.replace("@style/" + MATERIAL_TEXT, "@style/EloraText.")
+
+
 def xml_styles(text):
-    text = re.sub(r">sans-serif-medium<", ">@font/elora_poppins_medium<", text)
+    text = re.sub(r">sans-serif-medium<", ">@font/elora_poppins<", text)
     text = re.sub(r">sans-serif<", ">@font/elora_poppins<", text)
+    # Material's text styles name Android's font themselves, so the theme's font doesn't reach them
+    text = re.sub(rf'(<style name="[^"]+" parent="{MATERIAL_TEXT}[A-Za-z0-9]+"[^>]*>\n)(?!(?:(?!</style>)[\s\S])*fontFamily">)',
+                  r"\1" + FONT_ITEMS, text)
+    if "EloraText." not in text:
+        styles = "".join(f'    <style name="EloraText.{name}" parent="{MATERIAL_TEXT}{name}">\n{FONT_ITEMS}    </style>\n'
+                         for name in LAYOUT_TEXTS)
+        text = sub1(r"(\n</resources>)", "\n\n    <!-- ELORAFOX: Material's text styles in Poppins -->\n    "
+                    + '<style name="EloraText" />\n' + styles.rstrip("\n") + r"\1", text, "end of styles")
     for theme in ("NormalThemeBase", "PrivateThemeBase"):
         head = rf'(<style name="{theme}" parent="[^"]+">\n)'
         if not re.search(head + r' +<item name="android:fontFamily">', text):
@@ -330,6 +348,9 @@ def main():
     edit(res / "values/colors.xml", xml_colors(night=False))
     edit(res / "values-night/colors.xml", xml_colors(night=True))
     edit(res / "values/styles.xml", xml_styles)
+    for layout in sorted(res.glob("layout*/*.xml")):
+        if MATERIAL_TEXT in layout.read_text(encoding="utf-8"):
+            edit(layout, xml_layout)
     edit(android / "fenix/app/nimbus.fml.yaml", nimbus)
     fonts(base)
     shutil.copy(HERE / "EloraProgressBar.kt", base / "java/mozilla/components/compose/base/progressbar")

@@ -132,8 +132,8 @@ object IFPrefs {
     // Disable hiding URLs with certain parameters from history
     prefs.setDefaultStringPref(R.string.pref_key_frecency_filter_query, "")
 
-    // Disable historical search suggestions by default
-    prefs.setDefaultBoolPref(R.string.pref_key_search_browsing_history, false)
+    // ELORAFOX: suggest pages from the browsing history by default
+    prefs.setDefaultBoolPref(R.string.pref_key_search_browsing_history, true)
 
     // Disable import of Mozilla's default shortcuts
     prefs.setBoolPref(R.string.default_top_sites_added, true)

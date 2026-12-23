@@ -32,10 +32,7 @@ private const val MAX_ALPHA = 0.8f
 private const val ALPHA_STEP = 0.02f
 private const val READABLE_CONTRAST = 4.6f
 
-/** Text in the other shade than the theme's has to make the glass at least this much clearer. */
-private const val WORTH_SWITCHING = 0.12f
-
-private val LIGHT_SHADES = listOf(0.74f, 0.8f, 0.86f)
+private val LIGHT_SHADES = listOf(0.74f, 0.8f, 0.86f, 0.9f)
 private val DARK_SHADES = listOf(0.42f, 0.32f, 0.26f, 0.19f)
 private const val TEXT_SATURATION = 0.7f
 private const val QUIET_ALPHA = 0.84f
@@ -51,8 +48,8 @@ private val WARNING_ON_DARK = Color(0xFFFFB4AB)
 private val WARNING_ON_LIGHT = Color(0xFF9C1C16)
 
 /**
- * ELORAFOX: the colors of a frosted panel, made from what is behind it: the text takes on the hue of the page, light or
- * dark, whichever needs less cover to be easy to read.
+ * ELORAFOX: the colors of a frosted panel, made from what is behind it: the text takes on the hue of the page. It is
+ * light in the dark theme and dark in the light one.
  *
  * @property hasLightText Whether the text is light and the glass dark, or the other way around.
  * @property text The color of the text.
@@ -63,7 +60,7 @@ private constructor(private val hue: Float, val hasLightText: Boolean, behind: E
     private val hardest = if (hasLightText) behind.lightest else behind.darkest
 
     @Suppress("MagicNumber") // saturation and lightness
-    private val color = if (hasLightText) Color.hsl(hue, 0.35f, 0.09f) else Color.hsl(hue, 0.6f, 0.95f)
+    private val color = if (hasLightText) Color.hsl(hue, 0.4f, 0.05f) else Color.hsl(hue, 0.6f, 0.95f)
 
     /** The lightness from the most to the least colorful text. The last one is always good enough. */
     private val shades = if (hasLightText) LIGHT_SHADES else DARK_SHADES
@@ -115,10 +112,7 @@ private constructor(private val hue: Float, val hasLightText: Boolean, behind: E
         /** The clearest readable glass over [behind]. A page without any color gets the hue of the accent. */
         fun over(behind: EloraBackdrop.Tones, scheme: ColorScheme): EloraGlass {
             val hue = behind.hue ?: scheme.primary.hue()
-            val isDarkTheme = scheme.onSurface.luminance() > HALF
-            val own = EloraGlass(hue, isDarkTheme, behind)
-            val other = EloraGlass(hue, !isDarkTheme, behind)
-            return if (other.film.alpha + WORTH_SWITCHING < own.film.alpha) other else own
+            return EloraGlass(hue, hasLightText = scheme.onSurface.luminance() > HALF, behind)
         }
     }
 }
