@@ -91,7 +91,7 @@ class EloraAppearanceFragment : Fragment() {
             ThemeCard(settings, palette)
 
             EloraSectionTitle(stringResource(R.string.elora_accent), palette.accent)
-            AccentCard(palette) { EloraAccents.choose(requireActivity() as HomeActivity, it) }
+            AccentCard(settings, palette) { EloraAccents.choose(requireActivity() as HomeActivity, it) }
 
             Spacer(Modifier.height(10.dp))
             BlurCard(settings, palette)
@@ -215,9 +215,9 @@ class EloraAppearanceFragment : Fragment() {
     }
 }
 
-/** A dot for each accent color; the chosen one has a ring around it. */
+/** A dot for each accent color; the chosen one has a ring around it. Below them is the user's own color. */
 @Composable
-private fun AccentCard(palette: EloraPalette, onChoose: (EloraAccent) -> Unit) {
+private fun AccentCard(settings: Settings, palette: EloraPalette, onChoose: (EloraAccent) -> Unit) {
     EloraCard {
         Row(
             Modifier.fillMaxWidth()
@@ -249,6 +249,7 @@ private fun AccentCard(palette: EloraPalette, onChoose: (EloraAccent) -> Unit) {
                 }
             }
         }
+        EloraOwnColor(settings, palette, onChoose)
     }
 }
 
@@ -263,6 +264,7 @@ private val EloraAccent.title: Int
             EloraAccent.Pink -> R.string.elora_accent_pink
             EloraAccent.Beige -> R.string.elora_accent_beige
             EloraAccent.Gray -> R.string.elora_accent_gray
+            else -> R.string.elora_accent_own
         }
 
 @Composable

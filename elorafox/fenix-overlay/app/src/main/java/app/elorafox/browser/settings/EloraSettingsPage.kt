@@ -132,15 +132,15 @@ fun PreferenceFragmentCompat.eloraSettingsPage(
 
 private fun PreferenceFragmentCompat.eloraToolbar(context: Context, title: CharSequence, onSearch: (() -> Unit)?) =
     Toolbar(context).apply {
-        fun icon(id: Int) =
+        fun icon(id: Int, color: Int = materialR.attr.colorOnSurface) =
             AppCompatResources.getDrawable(context, id)?.mutate()?.apply {
-                setTint(context.getColorFromAttr(materialR.attr.colorOnSurface))
+                setTint(context.getColorFromAttr(color))
             }
 
         minimumHeight = TOOLBAR_HEIGHT_DP.dp(context).toInt()
         setTitleTextAppearance(context, R.style.AppBarTitleTextStyle)
         this.title = title
-        navigationIcon = icon(iconsR.drawable.mozac_ic_back_24)
+        navigationIcon = icon(iconsR.drawable.mozac_ic_back_24, appcompatR.attr.colorPrimary)
         setNavigationContentDescription(appcompatR.string.abc_action_bar_up_description)
         setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         if (onSearch != null) {

@@ -4,9 +4,13 @@ Each accent is EloraFox's normal (blue) palette turned to another hue. Lightness
 readable as it was. The result is written twice, like the rest of the theme:
   - EloraAccent.kt in android-components, for Compose
   - elora_accents.xml in Fenix, colors and theme overlays for the older XML screens
+
+A color of the user's own gets its palette in EloraCustomAccent.kt, in the same way. XML screens can't have colors that
+are worked out on the phone, so elora_custom_accents.xml has overlays all around the color wheel to choose the nearest.
 """
 import math
 import re
+import textwrap
 
 # name -> (dot in Settings, primary color in the light theme, how colorful the rest is)
 ACCENTS = {
@@ -30,6 +34,12 @@ EXACT_LIGHT = {
 }
 EXACT_PAGE = {"Beige": dict(header="F7E4E1", sheet="FFF8F7", cardSheet="FFF0EE", highlight="FCEAE7",
                             logoCircle="FFDAD5", iconCircle="FCEAE7")}
+
+# The overlays for a color of the user's own. EloraAccents.kt counts on this order: gray, then for each hue all strengths.
+CUSTOM_HUES = 24
+CUSTOM_STRENGTHS = (0.5, 1.1)
+CUSTOM_GRAY = 0.08
+FULL_CHROMA = 0.19  # of the primary color where the strength is 1
 
 ACCENT_ROLES = ("primary onPrimary primaryContainer onPrimaryContainer inversePrimary secondary onSecondary "
                 "secondaryContainer onSecondaryContainer tertiary onTertiary tertiaryContainer onTertiaryContainer surfaceTint surfaceContainerSelected autofillText "
@@ -81,14 +91,16 @@ def from_oklch(lightness, chroma, hue):
     return "".join(f"{round(255 * (12.92 * c if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055)):02X}" for c in rgb)
 
 
+def turn_to(code, hue, strength):
+    """[code] (RRGGBB or AARRGGBB) in another hue. Plum, which marks Advanced mode, stays as far from it."""
+    lightness, chroma, own = to_oklch(code[-6:])
+    shift = own - to_oklch(ACCENTS["Blue"][1])[2] if code[-6:] in PLUM else 0
+    return code[:-6] + from_oklch(lightness, chroma * strength, hue + shift)
+
+
 def turn(code, accent):
-    """[code] (RRGGBB or AARRGGBB) in the hue of [accent]. Plum, which marks Advanced mode, stays as far from it."""
     _, primary, strength = ACCENTS[accent]
-    if accent == "Blue":
-        return code
-    lightness, chroma, hue = to_oklch(code[-6:])
-    shift = hue - to_oklch(ACCENTS["Blue"][1])[2] if code[-6:] in PLUM else 0
-    return code[:-6] + from_oklch(lightness, chroma * strength, to_oklch(primary)[2] + shift)
+    return code if accent == "Blue" else turn_to(code, to_oklch(primary)[2], strength)
 
 
 def palettes(accent, light, dark):
@@ -96,6 +108,28 @@ def palettes(accent, light, dark):
     day = {role: turn(light[role], accent) for role in roles}
     day |= primary_in_use(ACCENTS[accent][1]) | EXACT_LIGHT.get(accent, {})
     return day, {role: turn(dark[role], accent) for role in roles}
+
+
+def custom_palettes(light, dark):
+    """The palettes around the color wheel: name -> (light, dark)."""
+    choices = [("gray", 0, CUSTOM_GRAY)]
+    choices += [(f"{step}_{number}", 2 * math.pi * step / CUSTOM_HUES, strength)
+                for step in range(CUSTOM_HUES) for number, strength in enumerate(CUSTOM_STRENGTHS)]
+    result = {}
+    for name, hue, strength in choices:
+        day, night = ({role: turn_to(palette[role], hue, strength) for role in ACCENT_ROLES + SURFACE_ROLES}
+                      for palette in (light, dark))
+        lightness = 1
+        while True:  # the lightest one that is readable on the page and below white text
+            primary = from_oklch(lightness, FULL_CHROMA * strength, hue)
+            if min(contrast(primary, day[role]) for role in ("onPrimary", "surfaceContainerHigh")) >= 4.5:
+                break
+            lightness -= .01
+        day |= primary_in_use(primary)
+        check(name, day)
+        check(name, night)
+        result[name] = (day, night)
+    return result
 
 
 def primary_in_use(primary):
@@ -141,7 +175,8 @@ def kotlin(light, dark, oled, gradient):
         page = "".join(f"                {name} = {color(code)},\n" for name, code in pages.items())
         blends = "".join(f"                {color(code)} to {color(turn(code, accent))},\n"
                          for code in sorted(set(gradient)))
-        entries.append(f'''    {accent}(
+        entries.append(textwrap.indent(f'''val {accent} =
+    EloraAccent(
         id = "{accent.lower()}",
         dot = {color(dot)},
         page =
@@ -156,10 +191,13 @@ def kotlin(light, dark, oled, gradient):
         gradients =
             mapOf(
 {blends}            ),
-    )''')
+    )
+''', "        "))
 
     def copies(names):
         return "".join(f"            {role} = tones.{role},\n" for role in names if role not in NOT_IN_COLOR_SCHEME)
+    mapped = {role: f"change({role})" for role in roles}
+    mapped |= {"primary": "primary", "surfaceTint": "primary", "autofillText": "primary.copy(alpha = autofillText.alpha)"}
     extras = ("information onInformation informationContainer onInformationContainer success onSuccess successContainer "
               "onSuccessContainer warning onWarning warningContainer onWarningContainer iconPrivate").split()
     return f'''/* This Source Code Form is subject to the terms of the Mozilla Public
@@ -181,15 +219,26 @@ import mozilla.components.compose.base.utils.ColorStop
 class EloraTones(
 {"".join(f"    val {role}: Color,{chr(10)}" for role in roles)})
 
+/** These colors, each changed by [change]. */
+internal fun EloraTones.mapped(change: (Color) -> Color, primary: Color = change(this.primary)): EloraTones =
+    EloraTones(
+{"".join(f"        {role} = {mapped[role]},{chr(10)}" for role in roles)}    )
+
 /** The colors of EloraFox's own settings pages in the light theme. */
 class EloraPageTones(
 {"".join(f"    val {name}: Color,{chr(10)}" for name in PAGE)})
 
+internal fun EloraPageTones.mapped(change: (Color) -> Color): EloraPageTones =
+    EloraPageTones(
+{"".join(f"        {name} = change({name}),{chr(10)}" for name in PAGE)}    )
+
 /**
- * An accent color that can be chosen in Settings. [dot] is how it looks there; [id] is how it is saved.
+ * An accent color that can be chosen in Settings: one of [entries], or one of the user's own, see [customEloraAccent].
+ * [dot] is how it looks there; [id] is how it is saved.
  * [gradients] has the accent's color for each color of EloraFox's normal gradients.
  */
-enum class EloraAccent(
+class EloraAccent
+internal constructor(
     val id: String,
     val dot: Color,
     val page: EloraPageTones,
@@ -197,13 +246,14 @@ enum class EloraAccent(
     val dark: EloraTones,
     val gradients: Map<Color, Color>,
 ) {{
-{("," + chr(10)).join(entries)};
-
     companion object {{
+{chr(10).join(entries)}
+        val entries = listOf({", ".join(ACCENTS)})
+
         /** The accent the app uses now. Everything drawn with Compose follows it at once. */
         var current by mutableStateOf(Purple)
 
-        fun of(id: String): EloraAccent = entries.find {{ it.id == id }} ?: Purple
+        fun of(id: String): EloraAccent = entries.find {{ it.id == id }} ?: customEloraAccent(id) ?: Purple
     }}
 }}
 
@@ -268,34 +318,44 @@ def attribute(role):
     return ATTRIBUTES.get(role, "color" + role[0].upper() + role[1:])
 
 
-def xml(light, dark, night):
+def overlay(style, names, prefix, is_black):
+    lines = [f'    <style name="{style}" parent="">']
+    lines += [f'        <item name="{attribute(role)}">@color/{prefix}_{snake(role)}</item>' for role in names]
+    lines += [f'        <item name="{name}">@color/{prefix}_primary</item>' for name in USES_PRIMARY]
+    if not is_black:  # pure black stays black
+        # Behind the status bar on web pages
+        lines.append(f'        <item name="android:windowBackground">@color/{prefix}_surface</item>')
+    return lines + ["    </style>"]
+
+
+def xml(accents, night, arrays=False):
+    """Colors and overlays. accents: name -> (light, dark). Its styles are EloraAccent.Name and EloraAccent.Name.Black."""
     lines = ['<?xml version="1.0" encoding="utf-8"?>',
              "<!-- ELORAFOX: written by elorafox/theme/accents.py. Change the colors there. -->", "<resources>"]
     roles = [role for role in ACCENT_ROLES + SURFACE_ROLES if attribute(role)]
-    for accent in ACCENTS:
-        palette = palettes(accent, light, dark)[night]
+    for accent, both in accents.items():
         for role in roles:
-            code = palette[role]
+            code = both[night][role]
             lines.append(f'    <color name="elora_{accent.lower()}_{snake(role)}">'
                          f'#{code if len(code) == 8 else "FF" + code}</color>')
     if not night:
-        for accent in ACCENTS:
-            for style, names in ((f"EloraAccent.{accent}", roles),
-                                 (f"EloraAccent.{accent}.Black", [r for r in roles if r in ACCENT_ROLES])):
-                lines.append(f'    <style name="{style}" parent="">')
-                lines += [f'        <item name="{attribute(role)}">@color/elora_{accent.lower()}_{snake(role)}</item>'
-                          for role in names]
-                lines += [f'        <item name="{name}">@color/elora_{accent.lower()}_primary</item>'
-                          for name in USES_PRIMARY]
-                if names is roles:  # pure black stays black
-                    # Behind the status bar on web pages
-                    lines.append(f'        <item name="android:windowBackground">@color/elora_{accent.lower()}_surface</item>')
-                lines.append("    </style>")
+        for accent in accents:
+            prefix = f"elora_{accent.lower()}"
+            lines += overlay(f"EloraAccent.{accent}", roles, prefix, False)
+            lines += overlay(f"EloraAccent.{accent}.Black", [r for r in roles if r in ACCENT_ROLES], prefix, True)
+        if arrays:
+            for array, end in (("elora_custom_accents", ""), ("elora_custom_accents_black", ".Black")):
+                lines.append(f'    <array name="{array}">')
+                lines += [f"        <item>@style/EloraAccent.{accent}{end}</item>" for accent in accents]
+                lines.append("    </array>")
     return "\n".join(lines + ["</resources>", ""])
 
 
 def write(compose_theme, res, light, dark, oled, gradient):
     (compose_theme / "EloraAccent.kt").write_text(kotlin(light, dark, oled, gradient), encoding="utf-8")
+    own = {accent: palettes(accent, light, dark) for accent in ACCENTS}
+    custom = {f"Custom_{name}": both for name, both in custom_palettes(light, dark).items()}
     for folder, night in (("values", False), ("values-night", True)):
-        (res / folder / "elora_accents.xml").write_text(xml(light, dark, night), encoding="utf-8")
+        (res / folder / "elora_accents.xml").write_text(xml(own, night), encoding="utf-8")
+        (res / folder / "elora_custom_accents.xml").write_text(xml(custom, night, arrays=True), encoding="utf-8")
     print("Added accent colors")

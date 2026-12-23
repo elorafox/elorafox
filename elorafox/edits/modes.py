@@ -32,6 +32,9 @@ EDITS = {
     /** ELORAFOX: the accent color, see EloraAccents. */
     var eloraAccent by stringPreference(appContext.getPreferenceKey(R.string.pref_key_elora_accent), default = "purple")
 
+    /** ELORAFOX: the last accent color of the user's own, as RRGGBB. */
+    var eloraOwnColor by stringPreference(appContext.getPreferenceKey(R.string.pref_key_elora_own_color), default = "1E9E9E")
+
     val shouldUseAutoBatteryTheme by
 """),
         ("""    var isDynamicToolbarEnabled by

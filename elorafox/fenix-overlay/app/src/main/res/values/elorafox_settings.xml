@@ -7,7 +7,7 @@
     <string name="pref_key_elora_font_size" translatable="false">pref_key_elora_font_size</string>
     <string name="elora_font_size">Font size</string>
     <string name="elora_settings_brand" translatable="false">EloraFox</string>
-    <string name="elora_settings_tagline">Beauty, simplicity, privacy</string>
+    <string name="elora_settings_tagline">Elegance, Simplicity, Privacy</string>
     <string name="elora_settings_homepage">Homepage</string>
     <string name="elora_settings_general">General</string>
     <string name="elora_settings_general_summary">Language, sync, downloads, and accessibility</string>
@@ -91,6 +91,13 @@
     <string name="elora_accent_pink">Pink</string>
     <string name="elora_accent_beige">Beige</string>
     <string name="elora_accent_gray">Gray</string>
+    <string name="pref_key_elora_own_color" translatable="false">pref_key_elora_own_color</string>
+    <string name="elora_accent_own">Your own color</string>
+    <string name="elora_accent_own_summary">Pick any color you like</string>
+    <string name="elora_accent_hue">Color</string>
+    <string name="elora_accent_saturation">Intensity</string>
+    <string name="elora_accent_brightness">Brightness</string>
+    <string name="elora_accent_code">Color code</string>
     <string name="elora_theme_system">System</string>
     <string name="elora_theme_light">Light</string>
     <string name="elora_theme_dark">Dark</string>

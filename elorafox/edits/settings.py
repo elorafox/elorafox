@@ -5,6 +5,13 @@ The screens themselves are in fenix-overlay (app/elorafox/browser/settings).
 from paths import FENIX, FENIX_RES
 
 EDITS = {
+    FENIX_RES + "values/styles.xml": [
+        ("""    <style name="PreferenceSectionHeader" parent="AcornHeadline8">
+        <item name="android:textColor">?colorOnSurface</item>
+""", """    <style name="PreferenceSectionHeader" parent="AcornHeadline8">
+        <item name="android:textColor">?colorPrimary</item> <!-- ELORAFOX: like the other settings pages -->
+"""),
+    ],
     FENIX_RES + "navigation/nav_graph.xml": [
         ("""        android:id="@+id/action_global_settingsFragment"
         app:destination="@id/settingsFragment" />

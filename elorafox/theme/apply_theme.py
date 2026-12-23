@@ -353,6 +353,7 @@ def main():
             edit(layout, xml_layout)
     edit(android / "fenix/app/nimbus.fml.yaml", nimbus)
     fonts(base)
+    shutil.copy(HERE / "EloraCustomAccent.kt", theme)
     shutil.copy(HERE / "EloraProgressBar.kt", base / "java/mozilla/components/compose/base/progressbar")
     accents.write(theme, res, LIGHT, DARK, OLED, GRADIENT.values())
 
