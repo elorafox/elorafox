@@ -103,6 +103,7 @@ fun EloraBar(
     coversSystemBar: Boolean,
     content: @Composable () -> Unit,
 ) {
+    @Suppress("NAME_SHADOWING") val isGlass = isGlass && !colors.isPureBlack
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val painter = remember { BarPainter() }

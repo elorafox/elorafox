@@ -80,12 +80,12 @@ PRIVATE = DARK | dict(
     selectedText="807A5A92", sheetOutline="3D324C",
 )
 
-# "Pure black"
+# "Pure black", with plain grays that go with every accent
 OLED = DARK | dict(
     background="000000", surface="000000", surfaceDim="000000", surfaceContainerLowest="000000",
-    surfaceContainerLow="080B11", surfaceContainer="0D111A", surfaceContainerHigh="141924",
-    surfaceContainerHighest="1B212D", surfaceBright="262D3A", surfaceDimVariant="080B11",
-    outlineVariant="262D3A", sheetOutline="262D3A",
+    surfaceContainerLow="0B0B0D", surfaceContainer="121214", surfaceContainerHigh="1A1A1D",
+    surfaceContainerHighest="222226", surfaceBright="2C2C31", surfaceDimVariant="0B0B0D",
+    outlineVariant="2C2C31", sheetOutline="2C2C31",
 )
 
 # Purple used by Firefox's gradients, by lightness

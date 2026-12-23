@@ -11,6 +11,8 @@ import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -160,6 +162,15 @@ internal object EloraPageHue {
         if (!value.isLikeHue(page.pageHue)) value = page.pageHue
     }
 }
+
+/**
+ * ELORAFOX: whether this is the "Pure black" theme. It saves battery on OLED screens, where black pixels are off, so
+ * nothing large may cover the black: no lake, and no glass on pages and the toolbar. Only the menu keeps its glass.
+ */
+val ColorScheme.isPureBlack: Boolean
+    get() = surface == Color.Black
+
+@Composable fun isPureBlackTheme(): Boolean = MaterialTheme.colorScheme.isPureBlack
 
 /** Draws [glass] as the background of a whole page. */
 internal fun Modifier.eloraPageGlass(glass: EloraPageGlass): Modifier = drawBehind {

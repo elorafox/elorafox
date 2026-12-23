@@ -119,6 +119,9 @@
     <string name="elora_settings_about">About</string>
     <string name="elora_settings_about_summary">Version, licenses, and updates</string>
 
+    <!-- Below "EloraFox is produced by EloraFox." on the About page. ArchiveTune is the name of an app -->
+    <string name="elora_about_credit">Design inspired by ArchiveTune</string>
+
     <!-- The setup after installing -->
     <string name="elora_setup_default_title">Open links in EloraFox</string>
     <string name="elora_setup_default_text">Make it your default browser, and links from your other apps open here.</string>

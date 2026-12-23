@@ -33,7 +33,9 @@ EDITS = {
 """, """                CompositionLocalProvider(
                     LocalWallpaperState provides appState.value.wallpaperState,
                     app.elorafox.browser.home.LocalEloraDusk provides // ELORAFOX
-                        (!isPrivateMode && currentWallpaper.name == Wallpaper.EDGE_TO_EDGE),
+                        (!isPrivateMode &&
+                            currentWallpaper.name == Wallpaper.EDGE_TO_EDGE &&
+                            !app.elorafox.browser.ui.isPureBlackTheme()),
                 ) {
 """),
     ],

@@ -186,9 +186,10 @@ private class EloraSheetDecoration(@ColorInt color: Int, private val corner: Flo
 internal class EloraPageColors(context: Context) {
     private val surface = context.getColorFromAttr(materialR.attr.colorSurface)
     private val isLight = ColorUtils.calculateLuminance(surface) > LIGHT_LUMINANCE
+    private val isPureBlack = surface == android.graphics.Color.BLACK
 
     val glass =
-        EloraBehind.backdrop?.let {
+        EloraBehind.backdrop?.takeUnless { isPureBlack }?.let {
             EloraPageGlass(it, Color(surface), Color(context.getColorFromAttr(materialR.attr.colorOnSurface)))
         }
 
@@ -198,6 +199,8 @@ internal class EloraPageColors(context: Context) {
             glass.average.toArgb()
         } else if (isLight) {
             EloraAccent.current.page.header.toArgb()
+        } else if (isPureBlack) {
+            surface
         } else {
             ColorUtils.blendARGB(surface, context.getColorFromAttr(materialR.attr.colorPrimaryContainer), HEADER_TINT)
         }

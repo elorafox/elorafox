@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import app.elorafox.browser.ui.EloraGrain
+import app.elorafox.browser.ui.isPureBlack
 import java.lang.ref.SoftReference
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -74,9 +76,16 @@ private object DuskPicture {
             }
 }
 
-/** ELORAFOX: the homepage's background, a mountain lake at dusk. Until it is loaded, its tiny blurred copy shows. */
+/**
+ * ELORAFOX: the homepage's background, a mountain lake at dusk, or just black in the pure black theme.
+ * Until the picture is loaded, its tiny blurred copy shows.
+ */
 @Composable
 fun EloraDuskBackground(modifier: Modifier = Modifier) {
+    if (MaterialTheme.colorScheme.isPureBlack) {
+        Box(modifier.fillMaxSize().background(Color.Black))
+        return
+    }
     val resources = LocalResources.current
     val configuration = LocalConfiguration.current
     val key = 31 * configuration.uiMode + configuration.orientation
@@ -135,6 +144,7 @@ fun eloraLabelShadow(): Shadow? =
 /** ELORAFOX: the blurred lake as the background of a whole screen, calm enough to put anything on. */
 @Composable
 fun Modifier.eloraDuskBackdrop(color: Color): Modifier {
+    if (MaterialTheme.colorScheme.isPureBlack) return background(Color.Black)
     val blurred = ImageBitmap.imageResource(R.drawable.elora_dusk_blurred)
     return drawBehind {
         drawDusk(blurred, size)

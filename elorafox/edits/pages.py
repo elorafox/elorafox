@@ -6,7 +6,7 @@
 Plain lists become an EloraPreferencePage, with EloraFox's header and cards. The others keep their layout and get
 EloraFox's background from EloraPageStyler.
 """
-from paths import COMPOSE_BASE, FENIX, FENIX_RES
+from paths import COMPOSE_BASE, FENIX, FENIX_RES, LICENSES
 
 LISTS = (
     "AccessibilityFragment", "CustomizationFragment", "LinkSharingFragment", "OpenLinksInAppsFragment",
@@ -101,6 +101,42 @@ import app.elorafox.browser.settings.EloraPageTheme
         ("""import org.mozilla.fenix.databinding.FragmentAboutBinding
 """, """import org.mozilla.fenix.databinding.FragmentAboutBinding
 import app.elorafox.browser.ui.foxFilter
+"""),
+        ("""        binding.aboutContent.text = content
+""", """        // ELORAFOX: thanks to the app whose design it follows
+        binding.aboutContent.text = content + "\\n\\n" + getString(R.string.elora_about_credit)
+"""),
+    ],
+    # What the list of libraries leaves out, as it only knows the ones that Gradle downloads
+    LICENSES + "LibrariesListFragment.kt": [
+        ("""    abstract val licenseData: LicenseData
+""", """    abstract val licenseData: LicenseData
+
+    /** ELORAFOX: more names for the list, with the resource that holds their license. */
+    protected open val moreLicenses: Map<String, Int> = emptyMap()
+"""),
+        ("""        return parseLibraries(licensesData, metadataLines)
+""", """        // ELORAFOX
+        val more =
+            moreLicenses.map { (name, text) ->
+                LibraryItem(name, resources.openRawResource(text).bufferedReader().use { it.readText() })
+            }
+        return (more + parseLibraries(licensesData, metadataLines)).sortedBy { it.name.lowercase(Locale.ROOT) }
+"""),
+    ],
+    FENIX + "settings/about/AboutLibrariesFragment.kt": [
+        ("""            metadata = R.raw.third_party_license_metadata,
+        )
+""", """            metadata = R.raw.third_party_license_metadata,
+        )
+
+    // ELORAFOX
+    override val moreLicenses =
+        mapOf(
+            "IronFox" to R.raw.elora_license_ironfox,
+            "Phoenix" to R.raw.elora_license_phoenix,
+            "Poppins" to R.raw.elora_license_poppins,
+        )
 """),
     ],
     FENIX_RES + "layout/fragment_about.xml": [

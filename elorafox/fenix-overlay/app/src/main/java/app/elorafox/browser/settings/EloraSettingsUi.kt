@@ -80,6 +80,7 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import app.elorafox.browser.ui.EloraBehind
 import app.elorafox.browser.ui.EloraPageGlass
+import app.elorafox.browser.ui.isPureBlack
 import app.elorafox.browser.ui.eloraPageGlass
 import mozilla.components.compose.base.theme.EloraAccent
 import mozilla.components.ui.icons.R as iconsR
@@ -116,7 +117,7 @@ internal class EloraPalette(
 internal fun eloraPalette(): EloraPalette {
     val scheme = MaterialTheme.colorScheme
     val isLight = scheme.surface.luminance() > LIGHT_LUMINANCE
-    val backdrop = EloraBehind.backdrop
+    val backdrop = EloraBehind.backdrop.takeUnless { scheme.isPureBlack }
     if (backdrop != null) {
         val glass = remember(backdrop, scheme) { EloraPageGlass(backdrop, scheme.surface, scheme.onSurface) }
         val card = if (isLight) Color.White.copy(GLASS_CARD_ALPHA_LIGHT) else Color.White.copy(GLASS_CARD_ALPHA_DARK)
@@ -151,7 +152,7 @@ internal fun eloraPalette(): EloraPalette {
     }
     fun tint(alpha: Float) = scheme.primaryContainer.copy(alpha = alpha).compositeOver(scheme.surface)
     return EloraPalette(
-        header = tint(0.7f),
+        header = if (scheme.isPureBlack) scheme.surface else tint(0.7f),
         sheet = scheme.surface,
         cardSheet = scheme.surface,
         card = scheme.surfaceContainer,

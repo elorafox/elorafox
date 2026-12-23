@@ -56,6 +56,17 @@ the font is read from the ArchiveTune checkout next to this one
    shows the Firefox code that changed; update that edit in the named file.
 6. Build and test as described in `docs/MAINTAINING.md`.
 
+## Credits
+
+- Design inspired by ArchiveTune, a music player for Android. EloraFox follows its look and
+  feel (frosted glass, page slides, Poppins); the code is EloraFox's own.
+- Built on [IronFox](https://ironfoxoss.org) and [Mozilla Firefox](https://www.firefox.com/).
+- [Poppins](https://fonts.google.com/specimen/Poppins), under the SIL Open Font License.
+
+The app shows these under Settings > About. Anything EloraFox ships that Gradle doesn't
+download, such as a font, needs an entry in `AboutLibrariesFragment.kt` (see `edits/pages.py`)
+and its license in `fenix-overlay/app/src/main/res/raw/elora_license_*.txt`.
+
 ## Still to do
 
 - `IRONFOX_*_URL` constants in `patches/gecko-overlay/ironfox/ironfox.configure`
