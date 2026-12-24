@@ -63,6 +63,8 @@ the font is read from the ArchiveTune checkout next to this one
   feel (frosted glass, page slides, Poppins); the code is EloraFox's own.
 - Built on [IronFox](https://ironfoxoss.org) and [Mozilla Firefox](https://www.firefox.com/).
 - [Poppins](https://fonts.google.com/specimen/Poppins), under the SIL Open Font License.
+- [uBlock Origin](https://github.com/gorhill/uBlock)'s list of filter lists (`elora_ublock_lists.json`), under the GPL 3.0.
+- Site icons from [Simple Icons](https://simpleicons.org), CC0.
 
 The app shows these under Settings > About. Anything EloraFox ships that Gradle doesn't
 download, such as a font, needs an entry in `AboutLibrariesFragment.kt` (see `edits/pages.py`)

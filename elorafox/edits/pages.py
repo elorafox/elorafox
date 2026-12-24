@@ -136,6 +136,7 @@ import app.elorafox.browser.ui.foxFilter
             "IronFox" to R.raw.elora_license_ironfox,
             "Phoenix" to R.raw.elora_license_phoenix,
             "Poppins" to R.raw.elora_license_poppins,
+            "uBlock Origin" to R.raw.elora_license_ublock,
         )
 """),
     ],

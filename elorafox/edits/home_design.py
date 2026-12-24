@@ -148,16 +148,13 @@ import androidx.compose.ui.unit.DpSize
 """, """            color = app.elorafox.browser.home.eloraLabelColor(topSiteColors.titleTextColor), // ELORAFOX
             textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
-            maxLines = maxTitleLines,
+            maxLines = app.elorafox.browser.home.eloraLabelLines(title, maxTitleLines), // ELORAFOX
+            autoSize = app.elorafox.browser.home.eloraLabelSize(title), // ELORAFOX
             style =
                 FirefoxTheme.typography.caption.copy(
                     fontWeight = FontWeight.W700,
                     shadow = app.elorafox.browser.home.eloraLabelShadow(), // ELORAFOX
                 ),
-"""),
-        ("""            maxLines = maxTitleLines,
-""", """            maxLines = app.elorafox.browser.home.eloraLabelLines(title, maxTitleLines), // ELORAFOX
-            autoSize = app.elorafox.browser.home.eloraLabelSize(title), // ELORAFOX
 """),
         ("""                .size(faviconCardSize),
         shape = CircleShape,

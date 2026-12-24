@@ -884,7 +884,7 @@ function prepare_firefox() {
   localize_gradle || return 1
 
   # Let it be IronFox (part 2...)
-  "${IRONFOX_SED}" -i -e 's|"MOZ_APP_VENDOR", ".*"|"MOZ_APP_VENDOR", "EloraFox"|g' "${IRONFOX_GECKO}/mobile/android/moz.configure" # ELORAFOX || return 1
+  "${IRONFOX_SED}" -i -e 's|"MOZ_APP_VENDOR", ".*"|"MOZ_APP_VENDOR", "EloraFox"|g' "${IRONFOX_GECKO}/mobile/android/moz.configure" || return 1 # ELORAFOX
 
   # Replace instances of "Firefox" with "IronFox" or "IronFox Nightly"
   "${IRONFOX_SED}" -i -e 's/Firefox/{IRONFOX_NAME}/g' "${IRONFOX_GECKO}/toolkit/content/neterror/supportpages/connection-not-secure.html" || return 1
