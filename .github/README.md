@@ -54,6 +54,10 @@ EloraFox is free and open source, for Android 8.0 or newer.
 
 **[How it differs from Firefox and IronFox](../docs/DIFFERENCES.md)**, with what each choice gives you and what it costs.
 
+I## Getting the real EloraFox
+
+EloraFox comes only from [elorafox.app](https://elorafox.app) and [github.com/elorafox](https://github.com/elorafox). If it reaches an app store, elorafox.app will say so and link to it. A copy from anywhere else may have been changed, and a browser sees everything you do online, so please don't install those.
+
 ## Building it
 
 EloraFox uses IronFox's build scripts, on Linux. The first build downloads a lot and takes a few hours.
@@ -87,5 +91,7 @@ EloraFox stands on the work of others:
 ## License
 
 The scripts are under the [GNU AGPL, version 3 or later](../COPYING.txt). Patches follow the license of the files they change. See [LICENSES.md](../LICENSES.md) for the details.
+
+You may change and share the code under those licenses. Please give your version its own name, icon and app ID, so that nobody mistakes it for EloraFox.
 
 EloraFox is an independent project, not made or endorsed by Mozilla or IronFox. Firefox is a trademark of the Mozilla Foundation.

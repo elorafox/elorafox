@@ -106,8 +106,9 @@ import app.elorafox.browser.ui.foxFilter
 """, """        val content = getString(R.string.elora_about_maker, appName) // ELORAFOX: who makes it and what it is built on
 """),
         ("""        binding.aboutContent.text = content
-""", """        // ELORAFOX: thanks to the app whose design it follows
-        binding.aboutContent.text = content + "\\n\\n" + getString(R.string.elora_about_credit)
+""", """        // ELORAFOX: thanks to the app whose design it follows, and where the real EloraFox is
+        binding.aboutContent.text = content + "\\n\\n" + getString(R.string.elora_about_credit) +
+            "\\n\\n" + getString(R.string.elora_about_genuine)
 """),
         ("""/*            AboutPageItem(
                 AboutItem.Crashes,

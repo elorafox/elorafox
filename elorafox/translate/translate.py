@@ -111,8 +111,8 @@ def check():
                 if BARE_QUOTE.search(text) and not (text.startswith('"') and text.endswith('"')):
                     problems.append(f"{where}: {name} has a ' without a \\ before it")
         print(f"{folder.name.removeprefix('values-')}: {count} of {total} texts translated")
-    # Tools, whose text is not in the app
-    tools = (Path(__file__).resolve(), ELORAFOX / "update.py")
+    # Tools, whose text is not in the app, and lighter.py, which only takes code out of the app
+    tools = (Path(__file__).resolve(), ELORAFOX / "update.py", ELORAFOX / "edits/lighter.py")
     code = [path for path in ELORAFOX.rglob("*") if path.suffix in (".kt", ".py") and path not in tools]
     for path in sorted(code):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
