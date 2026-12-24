@@ -109,7 +109,8 @@ Ad blocking, tracking protection and fingerprinting protection are the same at e
 
 **Maximum doesn't change everything.** To come close to IronFox's defaults, also:
 
-1. Turn off **All handy features** and turn on **Forget everything on close**, both under Privacy & Security.
+1. Turn off **All handy features** and turn on **Forget everything on close**. EloraFox offers both when you pick
+   Maximum, and they are always under Privacy & Security.
 2. In Advanced, block add-on installs under **Browser security**, and turn off history under **Data & services**.
 3. In Advanced, turn on more lists under **Ad-block filters**.
 

@@ -27,6 +27,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,6 +76,9 @@ class EloraPrivacyFragment : Fragment() {
         val palette = eloraPalette()
         var level by remember { mutableStateOf(EloraProtectionLevel.current(requireContext())) }
         var needsRestart by remember { mutableStateOf(false) }
+        var forgets by remember { mutableStateOf(settings.shouldDeleteBrowsingDataOnQuit) }
+        var extras by remember { mutableStateOf(emptyList<EloraMaximumExtra>()) }
+        var timesAnswered by remember { mutableIntStateOf(0) }
 
         EloraPage(
             title = stringResource(R.string.elora_settings_privacy),
@@ -84,9 +89,11 @@ class EloraPrivacyFragment : Fragment() {
             LevelCards(level, palette) {
                 if (it.apply(requireContext())) needsRestart = true
                 level = it
+                if (it == EloraProtectionLevel.Maximum) extras = EloraMaximumExtra.left(requireContext())
             }
 
-            EloraHandyFeatures(palette)
+            // Its switches are read again after the question about Maximum
+            key(timesAnswered) { EloraHandyFeatures(palette) }
 
             EloraSectionTitle(stringResource(R.string.elora_settings_everyday), palette.accent)
             EloraCard {
@@ -95,7 +102,7 @@ class EloraPrivacyFragment : Fragment() {
                     title = stringResource(R.string.elora_privacy_forget),
                     summary =
                         stringResource(
-                            if (settings.shouldDeleteBrowsingDataOnQuit) {
+                            if (forgets) {
                                 R.string.elora_privacy_forget_on
                             } else {
                                 R.string.elora_privacy_forget_off
@@ -131,7 +138,16 @@ class EloraPrivacyFragment : Fragment() {
             }
         }
 
-        if (needsRestart) RestartDialog(onDismiss = { needsRestart = false })
+        if (extras.isNotEmpty()) {
+            EloraMaximumDialog(extras) { chosen ->
+                chosen.forEach { it.apply(requireContext()) }
+                extras = emptyList()
+                forgets = settings.shouldDeleteBrowsingDataOnQuit
+                timesAnswered++
+            }
+        } else if (needsRestart) {
+            RestartDialog(onDismiss = { needsRestart = false })
+        }
     }
 
     @Composable

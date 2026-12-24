@@ -92,6 +92,15 @@
     <string name="elora_advanced_filters_summary">Turn on extra filter lists in uBlock Origin</string>
     <string name="elora_advanced_security">Browser security</string>
     <string name="elora_advanced_security_summary">Add-on installs, accessibility services, and PDF viewer</string>
+    <!-- Asked after someone picks the protection level "Maximum" -->
+    <string name="elora_maximum_title">Go further?</string>
+    <string name="elora_maximum_text">Maximum changes how websites run. These are separate, and you can change them back at any time.</string>
+    <string name="elora_maximum_handy">Turn off handy features</string>
+    <string name="elora_maximum_handy_summary">No protected video, and no saving or filling in of passwords, addresses and cards. What you saved before stays.</string>
+    <string name="elora_maximum_forget">Forget everything on close</string>
+    <string name="elora_maximum_forget_summary">When you quit, your history, tabs and cookies are deleted, and you are signed out of websites.</string>
+    <string name="elora_maximum_yes">Apply</string>
+    <string name="elora_maximum_no">Not now</string>
     <string name="elora_restart_title">Close EloraFox to finish?</string>
     <string name="elora_restart_text">Part of this change starts working when you open EloraFox again.</string>
     <string name="elora_restart_now">Close now</string>
