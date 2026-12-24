@@ -70,9 +70,9 @@ The app shows these under Settings > About. Anything EloraFox ships that Gradle 
 download, such as a font, needs an entry in `AboutLibrariesFragment.kt` (see `edits/pages.py`)
 and its license in `fenix-overlay/app/src/main/res/raw/elora_license_*.txt`.
 
-## Still to do
+## Links
 
-- `IRONFOX_*_URL` constants in `patches/gecko-overlay/ironfox/ironfox.configure`
-  (bug tracker, FAQ, releases) still point at IronFox's sites.
-- `MOZ_SOURCE_REPO` in `elorafox-common.mozconfig` needs the public EloraFox
-  repository (AGPL-3.0: users must be able to get the source).
+The app's links to EloraFox's pages are the `IRONFOX_*_URL` constants in
+`patches/gecko-overlay/ironfox/ironfox.configure`, and `MOZ_SOURCE_REPO` in
+`elorafox-common.mozconfig` (AGPL-3.0: users must be able to get the source).
+Changing them needs a full build.

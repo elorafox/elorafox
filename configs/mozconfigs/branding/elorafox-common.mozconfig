@@ -6,5 +6,5 @@ set -euo pipefail
 ac_add_options --with-distribution-id='app.elorafox'
 export MOZ_APP_VENDOR='EloraFox'
 export MOZ_SOURCE_CHANGESET="${IRONFOX_REVISION}"
-# TODO(elorafox): point this at the public EloraFox repository once it exists (AGPL: users must be able to get the source)
-export MOZ_SOURCE_REPO='https://gitlab.com/ironfox-oss/IronFox/-'
+# The public repository (AGPL: users must be able to get the source)
+export MOZ_SOURCE_REPO='https://github.com/elorafox/elorafox'

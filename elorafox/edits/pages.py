@@ -106,6 +106,19 @@ import app.elorafox.browser.ui.foxFilter
 """, """        // ELORAFOX: thanks to the app whose design it follows
         binding.aboutContent.text = content + "\\n\\n" + getString(R.string.elora_about_credit)
 """),
+        ("""/*            AboutPageItem(
+                AboutItem.Crashes,
+""", """            // ELORAFOX: EloraFox's own privacy policy
+            AboutPageItem(
+                AboutItem.ExternalLink(
+                    PRIVACY_NOTICE,
+                    IFConstants.IRONFOX_URL + "privacy.html",
+                ),
+                getString(R.string.about_privacy_notice),
+            ),
+/*            AboutPageItem(
+                AboutItem.Crashes,
+"""),
     ],
     # What the list of libraries leaves out, as it only knows the ones that Gradle downloads
     LICENSES + "LibrariesListFragment.kt": [
