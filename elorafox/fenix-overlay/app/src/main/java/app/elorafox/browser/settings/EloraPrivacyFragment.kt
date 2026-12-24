@@ -86,6 +86,8 @@ class EloraPrivacyFragment : Fragment() {
                 level = it
             }
 
+            EloraHandyFeatures(palette)
+
             EloraSectionTitle(stringResource(R.string.elora_settings_everyday), palette.accent)
             EloraCard {
                 UblockRow(palette)

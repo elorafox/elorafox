@@ -77,7 +77,7 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var emeEnabled by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_eme_enabled),
-      default = false,
+      default = true, // ELORAFOX: protected video and music, see EloraHandyFeatures.kt
     )
 
   var enableUnifiedPush by

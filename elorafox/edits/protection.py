@@ -37,6 +37,47 @@ EDITS = {
                 showFullscreenMessageIfNeeded(applicationContext)
 """),
     ],
+    # Fixes for IronFox: the browser engine was given the old value of these switches, as it was told before the new one
+    # was saved, or not at all
+    FENIX + "settings/logins/fragment/SavedLoginsSettingFragment.kt": [
+        ("""                    GeckoSettingsBridge.setPasswordManagerEnabled(requireContext(), requireComponents.core.engine)
+                    // We want to reload the current session here so we can try to fill the current page
+                    context?.components?.useCases?.sessionUseCases?.reload?.invoke()
+                    return super.onPreferenceChange(preference, newValue)
+""", """                    // ELORAFOX: saved before the engine reads it
+                    requireComponents.settings.shouldPromptToSaveLogins = newValue == true
+                    GeckoSettingsBridge.setPasswordManagerEnabled(requireContext(), requireComponents.core.engine)
+                    // We want to reload the current session here so we can try to fill the current page
+                    context?.components?.useCases?.sessionUseCases?.reload?.invoke()
+                    return super.onPreferenceChange(preference, newValue)
+"""),
+        ("""                    GeckoSettingsBridge.setPasswordManagerEnabled(requireContext(), requireComponents.core.engine)
+                    // We want to reload the current session here so we don't save any currently inserted login
+""", """                    // ELORAFOX: saved before the engine reads it
+                    if (newValue == true) requireComponents.settings.shouldPromptToSaveLogins = false
+                    GeckoSettingsBridge.setPasswordManagerEnabled(requireContext(), requireComponents.core.engine)
+                    // We want to reload the current session here so we don't save any currently inserted login
+"""),
+    ],
+    FENIX + "settings/autofill/AutofillSettingFragment.kt": [
+        ("""                    GeckoSettingsBridge.setAddressAutofillEnabled(context, requireComponents.core.engine)
+                    return super.onPreferenceChange(preference, newValue)
+""", """                    // ELORAFOX: saved before the engine reads it
+                    val changed = super.onPreferenceChange(preference, newValue)
+                    GeckoSettingsBridge.setAddressAutofillEnabled(context, requireComponents.core.engine)
+                    return changed
+"""),
+        ("""                requireComponents.settings.shouldAutofillAddressDetails = newValue
+""", """                requireComponents.settings.shouldAutofillAddressDetails = newValue
+                // ELORAFOX
+                GeckoSettingsBridge.setAddressAutofillEnabled(requireContext(), requireComponents.core.engine)
+"""),
+        ("""                requireComponents.settings.shouldAutofillCreditCardDetails = newValue
+""", """                requireComponents.settings.shouldAutofillCreditCardDetails = newValue
+                // ELORAFOX
+                GeckoSettingsBridge.setCardAutofillEnabled(requireContext(), requireComponents.core.engine)
+"""),
+    ],
     # The setup's pages are frosted cards over the homepage's lake, see EloraSetupCard.kt
     FENIX + "onboarding/view/OnboardingScreen.kt": [
         ("""    val backgroundModifier =

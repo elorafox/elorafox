@@ -51,6 +51,22 @@
     <string name="elora_level_custom">Custom</string>
     <string name="elora_level_custom_summary">You changed some protections yourself. Pick a level to reset them.</string>
 
+    <!-- Handy features: on at first, and people who care more about privacy can turn them off together -->
+    <string name="elora_handy">Handy features</string>
+    <string name="elora_handy_all">All handy features</string>
+    <string name="elora_handy_all_on">These make browsing easier, but each costs a little privacy. Turn them all off here, or one by one below.</string>
+    <string name="elora_handy_all_some">Some are on. Turn this off to switch off the rest too.</string>
+    <string name="elora_handy_all_off">All off, for the most privacy. Anything you saved before stays until you delete it under Your data.</string>
+    <string name="elora_handy_media">Protected video and music</string>
+    <!-- Netflix, Spotify, Google and Widevine are names -->
+    <string name="elora_handy_media_summary">Lets sites like Netflix and Spotify play. Each site asks you first. Why turn it off: it uses Widevine, Google\'s closed software, which could help a site recognize your phone.</string>
+    <string name="elora_handy_passwords">Save passwords</string>
+    <string name="elora_handy_passwords_summary">Offers to remember your passwords and fills them in. They are stored encrypted on this phone. Why turn it off: you use another password manager, or share this phone.</string>
+    <string name="elora_handy_addresses">Fill in addresses</string>
+    <string name="elora_handy_addresses_summary">Offers to save your name, address and phone number, and fills in forms. Why turn it off: you don\'t want them kept in the browser.</string>
+    <string name="elora_handy_cards">Fill in payment cards</string>
+    <string name="elora_handy_cards_summary">Offers to save your cards and fills them in when you pay. The security code is not saved. Why turn it off: you don\'t want card details kept on this phone.</string>
+
     <!-- Privacy & Security -->
     <string name="elora_privacy_level">Protection level</string>
     <string name="elora_privacy_ublock">Block ads and trackers</string>

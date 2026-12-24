@@ -64,19 +64,16 @@ object GeckoSettingsBridge {
     // Set TV preferences
     setTVPrefs(context, engine)
 
-    // We don't support EME, but, if a user enables it from `about:config`,
-    // we need to expose the permision UI for it.
-    // If we don't, and a user enables it, Gecko will just allow every site unconditionally to use EME...
-    @OptIn(ExperimentalAndroidComponentsApi::class)
-    engine.getBrowserPref(
-      "media.eme.enabled",
-        onSuccess = { emePref ->
-          IronFoxPreferences.setEMEEnabled(context, emePref.value as Boolean)
-        },
-        onError = { throwable ->
-          IronFoxPreferences.setEMEEnabled(context, false)
-        }
-    )
+    // ELORAFOX: a setting of its own instead of about:config. Gecko still asks before each site uses it, as
+    // ironfox.cfg locks media.eme.require-app-approval.
+    setEMEEnabled(context, engine)
+  }
+
+  /** ELORAFOX: protected video and music. Android's Widevine is the only module it can use. */
+  fun setEMEEnabled(context: Context, engine: Engine) {
+    val emeEnabled = IronFoxPreferences.isEMEEnabled(context)
+    setDefaultPref(engine, "media.eme.enabled", emeEnabled)
+    setDefaultPref(engine, "media.mediadrm-widevinecdm.visible", emeEnabled)
   }
 
   fun setTVPrefs(context: Context, engine: Engine) {

@@ -77,8 +77,8 @@ object IFPrefs {
     // Disable AI Shake to Summarize
     prefs.setBoolPref(R.string.pref_key_enable_shake_to_summarize, false)
 
-    // Disable autofill by default
-    prefs.setDefaultBoolPref(R.string.pref_key_autofill_logins, false)
+    // ELORAFOX: passwords are filled in by default, see EloraHandyFeatures.kt
+    prefs.setDefaultBoolPref(R.string.pref_key_autofill_logins, true)
 
     // Disable Contile
     prefs.setBoolPref(R.string.pref_key_enable_contile, false)
@@ -175,12 +175,12 @@ object IFPrefs {
     // Disable Nimbus Rollouts
     prefs.setBoolPref(R.string.pref_key_rollouts, false)
 
-    // Disable Password Manager by default
-    prefs.setDefaultBoolPref(R.string.pref_key_addresses_save_and_autofill_addresses, false)
-    prefs.setDefaultBoolPref(R.string.pref_key_credit_cards_save_and_autofill_cards, false)
+    // ELORAFOX: passwords, addresses and cards are saved by default, except for the cards' security codes
+    prefs.setDefaultBoolPref(R.string.pref_key_addresses_save_and_autofill_addresses, true)
+    prefs.setDefaultBoolPref(R.string.pref_key_credit_cards_save_and_autofill_cards, true)
     prefs.setDefaultBoolPref(R.string.pref_key_credit_cards_save_security_code, false)
-    prefs.setDefaultBoolPref(R.string.pref_key_never_save_logins, true)
-    prefs.setDefaultBoolPref(R.string.pref_key_save_logins, false)
+    prefs.setDefaultBoolPref(R.string.pref_key_never_save_logins, false)
+    prefs.setDefaultBoolPref(R.string.pref_key_save_logins, true)
 
     // Disable Pocket
     prefs.setBoolPref(R.string.pref_key_pocket_homescreen_recommendations, false)

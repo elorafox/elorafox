@@ -48,6 +48,7 @@ Private browsers often ask you to put up with a plain look and long pages of set
 - **uBlock Origin is built in** and stops ads, trackers and known phishing sites.
 - **No telemetry, no ads, no sponsored links.**
 - **Three levels of protection.** Balanced is made not to break websites. Strict and Maximum go further.
+- **Handy, on your terms.** Saved passwords, form filling and protected video (for sites like Netflix) work from the start. One switch turns them all off, and each says what it does and why you might not want it.
 
 EloraFox is free and open source, for Android 8.0 or newer.
 
