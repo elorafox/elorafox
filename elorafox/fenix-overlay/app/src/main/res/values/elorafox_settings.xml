@@ -158,7 +158,9 @@
     <string name="elora_settings_about">About</string>
     <string name="elora_settings_about_summary">Version, licenses, and updates</string>
 
-    <!-- Below "EloraFox is produced by EloraFox." on the About page. ArchiveTune is the name of an app -->
+    <!-- On the About page. %1$s is the app's name. "gaining" is the name of the person who makes it, and stays as it is. -->
+    <string name="elora_about_maker">%1$s is made by gaining, and built on Firefox and IronFox.</string>
+    <!-- Below that sentence. ArchiveTune is the name of an app -->
     <string name="elora_about_credit">Design inspired by ArchiveTune</string>
 
     <!-- The setup after installing -->

@@ -102,6 +102,9 @@ import app.elorafox.browser.settings.EloraPageTheme
 """, """import org.mozilla.fenix.databinding.FragmentAboutBinding
 import app.elorafox.browser.ui.foxFilter
 """),
+        ("""        val content = getString(R.string.about_content, appName)
+""", """        val content = getString(R.string.elora_about_maker, appName) // ELORAFOX: who makes it and what it is built on
+"""),
         ("""        binding.aboutContent.text = content
 """, """        // ELORAFOX: thanks to the app whose design it follows
         binding.aboutContent.text = content + "\\n\\n" + getString(R.string.elora_about_credit)
