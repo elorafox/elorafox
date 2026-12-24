@@ -91,6 +91,8 @@ IronFox protects you more by default. These are the trade-offs EloraFox makes:
 | Fewer ad-block lists | Works on phones with little memory | Some ads and trackers may get through |
 | Safe Browsing is off | No Google list or key needed | Only uBlock Origin's lists warn about dangerous sites |
 | A spare process is kept ready | Links in new tabs work on slow phones | A bit more memory |
+| Tabs of the same website share a process | Android closes fewer tabs in the background | Those tabs are less separate from each other. Different websites are still kept apart, as in IronFox |
+| No emoji font in the app | A smaller app that needs less memory | On older phones, the newest emoji can show as boxes in tab titles. Websites are not affected |
 
 If you want the most protection and don't mind websites breaking now and then, IronFox is a very good choice.
 
