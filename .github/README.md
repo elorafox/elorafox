@@ -6,7 +6,7 @@
 
 **Elegance&ensp;Simplicity&ensp;Privacy**
 
-A private web browser for Android, based on Firefox and IronFox.
+The browser that's easy to use, serious about privacy, and beautiful to look at.
 
 [Website](https://elorafox.app) · [Privacy policy](https://elorafox.app/privacy.html) · [Report a problem](https://github.com/elorafox/elorafox/issues)
 
@@ -15,14 +15,41 @@ A private web browser for Android, based on Firefox and IronFox.
 > [!NOTE]
 > EloraFox is still being tested and has no public release yet.
 
-## What it is
+<div align="center">
 
-- **A calm look.** Frosted glass menus, a lake homescreen you type right onto, and light, dark and pure black themes with your own accent color.
-- **Private from the start.** uBlock Origin is built in. There is no telemetry, and there are no ads.
-- **Protection you choose.** Balanced is made not to break websites. Strict and Maximum go further.
-- **Basic or Advanced.** Basic shows what most people need. Advanced opens IronFox's fine controls.
+<img src="images/home.webp" alt="The homescreen in the light theme: a lake at dusk" width="200"> <img src="images/dark.webp" alt="The homescreen in the dark theme: the same lake at night" width="200"> <img src="images/settings.webp" alt="Settings, with the choice between Basic and Advanced" width="200"> <img src="images/appearance.webp" alt="Appearance, with themes and accent colors" width="200">
 
-EloraFox is for Android 8.0 or newer.
+</div>
+
+## The best of both worlds
+
+Private browsers often ask you to put up with a plain look and long pages of settings. EloraFox doesn't. It has the engine of Firefox and the protection of IronFox, in an interface that is simpler, calmer and lovelier to use.
+
+**If you just want to browse,** it's for you. Open it, type, and go. Ads and trackers are blocked from the first page, and there is nothing to set up. Basic mode shows only what most people need.
+
+**If you care deeply about privacy,** it's for you too. Switch to Advanced and IronFox's fine controls are all there. Choose how strict your protection is, from Balanced to Maximum.
+
+**Either way, it's beautiful.** Nobody has to trade good design for privacy.
+
+## Easy to use
+
+- **Less clutter than Firefox.** Short menus, clear names, and settings sorted into a few simple pages.
+- **Search right on the homescreen.** Tap the box and type. The view softens, and only your words are left.
+- **Everything within reach.** Put the toolbar at the top or the bottom, and choose which buttons it shows.
+
+## Made with care
+
+- **Frosted glass.** Menus blur what is behind them and take on its color.
+- **A lake that follows the sun.** Dusk in the light theme, night in the dark one, and pure black for OLED screens.
+- **Your color.** Pick an accent color, or mix your own, and the whole browser wears it.
+
+## Private from the start
+
+- **uBlock Origin is built in** and stops ads, trackers and known phishing sites.
+- **No telemetry, no ads, no sponsored links.**
+- **Three levels of protection.** Balanced is made not to break websites. Strict and Maximum go further.
+
+EloraFox is free and open source, for Android 8.0 or newer.
 
 ## Building it
 
