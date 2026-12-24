@@ -92,4 +92,13 @@ EDITS = {
     }
 """),
     ],
+    FENIX + "addons/AddonInternalSettingsFragment.kt": [
+        ("""        // When the options page was opened from the details screen, that screen is still
+""", """        // ELORAFOX: the filter lists open from the settings, so going back leads there
+        if (provideNavController().previousBackStackEntry?.destination?.id == R.id.eloraSettingsFragment) {
+            return provideNavController().popBackStack()
+        }
+        // When the options page was opened from the details screen, that screen is still
+"""),
+    ],
 }

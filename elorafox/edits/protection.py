@@ -30,7 +30,7 @@ EDITS = {
         ("""        if (!shouldShowOnboarding) {
             lifecycleScope.launch(IO) {
                 showFullscreenMessageIfNeeded(applicationContext)
-""", """        app.elorafox.browser.EloraUblock.installOnce(this, components) // ELORAFOX
+""", """        app.elorafox.browser.EloraUblock.installOnce(components) // ELORAFOX
 
         if (!shouldShowOnboarding) {
             lifecycleScope.launch(IO) {

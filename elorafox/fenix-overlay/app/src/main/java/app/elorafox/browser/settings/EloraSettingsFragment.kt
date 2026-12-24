@@ -57,10 +57,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import androidx.navigation.fragment.findNavController
+import app.elorafox.browser.EloraUblock
 import app.elorafox.browser.ui.eloraFoxFilter
 import app.elorafox.browser.withInsetsInsideWindowPadding
 import mozilla.components.ui.icons.R as iconsR
+import org.ironfoxoss.ironfox.utils.IFAddonUtils
 import org.mozilla.fenix.R
+import org.mozilla.fenix.addons.AddonInternalSettingsFragmentArgs
 import org.mozilla.fenix.ext.hideToolbar
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -89,10 +93,30 @@ class EloraSettingsFragment : Fragment() {
                         settings.eloraAdvancedMode = it
                     },
                     onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
-                    onOpen = { openEloraPage(R.id.eloraSettingsFragment, it.destination, it.sectionId) },
+                    onOpen = {
+                        if (it == EloraSettingsItem.Filters) {
+                            openFilterLists()
+                        } else {
+                            openEloraPage(R.id.eloraSettingsFragment, it.destination, it.sectionId)
+                        }
+                    },
                 )
             }
         }.withInsetsInsideWindowPadding()
+
+    /** Opens uBlock Origin's own page with the filter lists or, if it isn't there or is off, the add-ons page. */
+    private fun openFilterLists() {
+        val page = EloraUblock.listsPage()
+        if (page == null) {
+            openEloraPage(R.id.eloraSettingsFragment, R.id.addons_management_graph)
+            return
+        }
+        val navController = findNavController()
+        if (navController.currentDestination?.id != R.id.eloraSettingsFragment) return
+        val title = getString(R.string.elora_advanced_filters)
+        val arguments = AddonInternalSettingsFragmentArgs(page, title, IFAddonUtils.UBLOCK_ORIGIN.id)
+        navController.navigate(R.id.addonInternalSettingsFragment, arguments.toBundle())
+    }
 }
 
 private const val SLIDE_SHARE = 8 // of the width
@@ -177,6 +201,13 @@ internal enum class EloraSettingsItem(
         iconsR.drawable.mozac_ic_fingerprinter_24,
         R.id.ironFoxSettingsFragment,
         EloraAdvancedSection.Fingerprinting.id,
+        isAdvanced = true,
+    ),
+    Filters(
+        R.string.elora_advanced_filters,
+        R.string.elora_advanced_filters_summary,
+        iconsR.drawable.mozac_ic_shield_checkmark_24,
+        R.id.addonInternalSettingsFragment,
         isAdvanced = true,
     ),
     Developer(

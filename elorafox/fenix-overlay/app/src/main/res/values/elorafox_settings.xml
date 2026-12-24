@@ -69,6 +69,8 @@
     <string name="elora_advanced_javascript_summary">JIT, WebAssembly, WebGL, and SVG</string>
     <string name="elora_advanced_fingerprinting">Fingerprinting</string>
     <string name="elora_advanced_fingerprinting_summary">What sites can learn about you and your device</string>
+    <string name="elora_advanced_filters">Ad-block filters</string>
+    <string name="elora_advanced_filters_summary">Turn on extra filter lists in uBlock Origin</string>
     <string name="elora_advanced_security">Browser security</string>
     <string name="elora_advanced_security_summary">Add-on installs, accessibility services, and PDF viewer</string>
     <string name="elora_restart_title">Close EloraFox to finish?</string>
