@@ -153,7 +153,8 @@ private fun WelcomeTitle(spoken: String) {
             painter = painterResource(R.drawable.elora_wordmark),
             contentDescription = null,
             modifier = Modifier.size(WORDMARK_WIDTH_DP.dp, WORDMARK_HEIGHT_DP.dp),
-            tint = MaterialTheme.colorScheme.onSurface,
+            // The same as the tagline
+            tint = MaterialTheme.colorScheme.primary,
         )
     }
 }
