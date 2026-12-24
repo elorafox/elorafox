@@ -120,6 +120,9 @@ import app.elorafox.browser.ui.foxFilter
                 AboutItem.Crashes,
 """),
     ],
+    FENIX_RES + "values/ironfox_updater_strings.xml": [
+        ("""Learn more at https://ironfoxoss.org<""", """Learn more at https://elorafox.app<"""),
+    ],
     # Fix for Firefox: the address of a page opened in a new tab could stay "about:blank". A tab starts with an empty page,
     # and on slow phones the engine can report that one again just after the real page. That message is skipped once, and
     # only until the page is loaded or another one starts, so a page that really goes to about:blank is still shown as that.
