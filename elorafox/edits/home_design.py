@@ -155,6 +155,10 @@ import androidx.compose.ui.unit.DpSize
                     shadow = app.elorafox.browser.home.eloraLabelShadow(), // ELORAFOX
                 ),
 """),
+        ("""            maxLines = maxTitleLines,
+""", """            maxLines = app.elorafox.browser.home.eloraLabelLines(title, maxTitleLines), // ELORAFOX
+            autoSize = app.elorafox.browser.home.eloraLabelSize(title), // ELORAFOX
+"""),
         ("""                .size(faviconCardSize),
         shape = CircleShape,
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
@@ -251,6 +255,106 @@ import mozilla.components.browser.storage.sync.Tab as SyncTab
 """, """    val isDusk = selectedPage != Page.PrivateTabs // ELORAFOX
     Surface(color = if (isDusk) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh) {
         PrimaryTabRow(
+"""),
+    ],
+    # --- "Add to homepage" suggests EloraFox's own sites, with bundled icons (see EloraPopularSites.kt) ---
+    FENIX + "home/ui/Homepage.kt": [
+        ("""private const val POPULAR_SITES_TO_SHOW = 8
+""", ""),
+        ("""private fun observePopularSites(topSites: List<TopSite>?): List<PopularSite> {
+    val merinoManifestProvider = components.core.merinoManifestProvider
+    val popularSites by
+        produceState(
+            initialValue = emptyList(),
+            key1 = merinoManifestProvider,
+            key2 = topSites,
+        ) {
+            value =
+                withContext(Dispatchers.IO) {
+                    merinoManifestProvider
+                        .getTopDomains(
+                            limit = POPULAR_SITES_TO_SHOW,
+                            excludedDomains =
+                                topSites.orEmpty().mapNotNullTo(mutableSetOf()) {
+                                    it.url.toUri().hostWithoutCommonPrefixes
+                                },
+                        )
+                        .map { it.toPopularSite() }
+                }
+        }
+    return popularSites
+}
+""", """private fun observePopularSites(topSites: List<TopSite>?): List<PopularSite> =
+    remember(topSites) { // ELORAFOX
+        EloraPopularSites.suggestions(
+            excludedHosts = topSites.orEmpty().mapNotNullTo(mutableSetOf()) { it.url.toUri().hostWithoutCommonPrefixes }
+        )
+    }
+"""),
+        ("""import androidx.core.net.toUri
+""", """import androidx.core.net.toUri
+import app.elorafox.browser.home.EloraPopularSites
+"""),
+    ],
+    TOP_SITES + "middleware/ShortcutsMiddleware.kt": [
+        ("""                        withContext(ioDispatcher) {
+                            merinoManifestProvider
+                                .getTopDomains(
+                                    limit = POPULAR_SITES_LIMIT,
+                                    excludedDomains =
+                                        topSites.mapNotNullTo(mutableSetOf()) {
+                                            it.url.toUri().hostWithoutCommonPrefixes
+                                        },
+                                )
+                                .map { it.toPopularSite() }
+                        }
+""", """                        EloraPopularSites.suggestions( // ELORAFOX
+                            excludedHosts =
+                                topSites.mapNotNullTo(mutableSetOf()) { it.url.toUri().hostWithoutCommonPrefixes }
+                        )
+"""),
+        ("""import androidx.core.net.toUri
+""", """import androidx.core.net.toUri
+import app.elorafox.browser.home.EloraPopularSites
+"""),
+    ],
+    TOP_SITES + "TopSitesFavicon.kt": [
+        ("""        else -> TopSitesFavicon.ImageUrl(imageUrl = null)
+""", """        else -> // ELORAFOX
+            EloraPopularSites.iconFor(topSite.url)?.let { TopSitesFavicon.Drawable(it) }
+                ?: TopSitesFavicon.ImageUrl(imageUrl = null)
+"""),
+        ("""import androidx.annotation.DrawableRes
+""", """import androidx.annotation.DrawableRes
+import app.elorafox.browser.home.EloraPopularSites
+"""),
+    ],
+    TOP_SITES + "ui/PopularSites.kt": [
+        ("""            maxLines = 2,
+""", """            maxLines = eloraLabelLines(site.title, 2), // ELORAFOX
+            autoSize = eloraLabelSize(site.title),
+"""),
+        ("""                Favicon(
+                    url = url,
+                    size = TOP_SITES_FAVICON_SIZE.dp,
+                    imageUrl = imageUrl,
+                )
+""", """                val eloraIcon = remember(url) { EloraPopularSites.iconFor(url) } // ELORAFOX
+                if (eloraIcon != null) {
+                    Favicon(imageResource = eloraIcon, size = TOP_SITES_FAVICON_SIZE.dp)
+                } else {
+                    Favicon(
+                        url = url,
+                        size = TOP_SITES_FAVICON_SIZE.dp,
+                        imageUrl = imageUrl,
+                    )
+                }
+"""),
+        ("""import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
+""", """import app.elorafox.browser.home.EloraPopularSites
+import app.elorafox.browser.home.eloraLabelLines
+import app.elorafox.browser.home.eloraLabelSize
+import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 """),
     ],
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import app.elorafox.browser.ui.EloraGrain
 import app.elorafox.browser.ui.hue
@@ -208,6 +210,13 @@ fun eloraLabelShadow(): Shadow? =
     } else {
         null
     }
+
+/** ELORAFOX: a one-word name ("OpenStreetMap") stays on one line instead of being cut in the middle of the word. */
+fun eloraLabelLines(title: String, lines: Int): Int = if (' ' in title.trim()) lines else 1
+
+/** ELORAFOX: goes with [eloraLabelLines]: a one-word name gets a little smaller when it is too wide. */
+fun eloraLabelSize(title: String): TextAutoSize? =
+    if (' ' in title.trim()) null else TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp)
 
 /** ELORAFOX: the blurred lake as the background of a whole screen, calm enough to put anything on. */
 @Composable
