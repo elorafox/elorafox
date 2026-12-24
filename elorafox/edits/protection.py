@@ -170,6 +170,12 @@ EDITS = {
 """),
     ],
     # No questions, "added" message or welcome page for these installs
+    # Firefox writes the whole address someone saves (street, phone number and all) to the phone's log. It stays out here.
+    ENGINE_GECKO + "prompt/GeckoPromptDelegate.kt": [
+        ("""        Logger("GeckoPromptDelegate").info("onAddressSave: received from Gecko: $incoming")
+""", """        Logger("GeckoPromptDelegate").info("onAddressSave: received from Gecko") // ELORAFOX: without the address
+"""),
+    ],
     ENGINE_GECKO + "webextension/GeckoWebExtension.kt": [
         ("""/** Gecko-based implementation of [WebExtension], wrapping""", """/** ELORAFOX: says for which add-ons, by their ID, new tabs are not opened. */
 object EloraNewTabs {
