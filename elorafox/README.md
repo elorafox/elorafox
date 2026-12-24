@@ -20,6 +20,7 @@ To list every edit to IronFox's files: `git grep -n ELORAFOX -- ':!elorafox'`
 | `elorafox/edits/` | Small edits to the Firefox app code, applied by `apply.py`: `toolbar.py` (buttons and their switches), `homepage.py` (homepage as a tab, custom homepage for Home and new tabs, Settings > Homepage), `settings.py` (main settings screen and its sections), `protection.py` (no protection questions during setup, uBlock Origin preinstalled), `menu.py` (three-dots menu as a panel on the toolbar's side), `modes.py` (Basic and Advanced mode, Appearance and Privacy & Security pages). |
 | `elorafox/translate/` | How to translate EloraFox, and the script that adds a language and looks for mistakes. |
 | `elorafox/prebuild.sh` | EloraFox prebuild steps (renames IronFox to EloraFox in app text, applies the theme and edits). Called from the `ELORAFOX` hooks in `scripts/prebuild-if.sh`. |
+| `elorafox/update.py` | Moves EloraFox to a new IronFox or Firefox version in a separate copy (see below). |
 | `elorafox/quick-build.sh` | A quick build to try changes (about 5 minutes), run inside of a source folder that was already built once. Not for releases: it doesn't shrink the app and skips lint. |
 | `elorafox/branding/wordmark.svg` | The name as lettering, for the homepage and the welcome page (`elora_wordmark.xml` in the overlay is the same drawing). Traced from the owner's picture. |
 | `configs/mozconfigs/branding/elorafox*.mozconfig` | Name, app name and branding folder for release and nightly builds. |
@@ -45,17 +46,33 @@ Needs `inkscape`, ImageMagick with WebP support, and the Poppins font. By defaul
 the font is read from the ArchiveTune checkout next to this one
 (`../ArchiveTune/app/src/main/res/font/poppins.ttf`); use `--font` to point elsewhere.
 
-## Updating to a new IronFox release
+## Updating to a new IronFox or Firefox
 
-1. `git fetch origin --tags`
-2. `git merge <new IronFox tag>` on this branch.
-3. Fix any conflicts in the `ELORAFOX`-marked lines.
+`elorafox/update.py` does it in a separate copy, and never uploads anything:
+
+```sh
+python3 elorafox/update.py check      # what is new
+python3 elorafox/update.py prepare --work FOLDER --env FILE   # copy, new version, download, patches
+python3 elorafox/update.py build --work FOLDER                # a few hours
+python3 elorafox/update.py test --work FOLDER --phone SERIAL  # erases the EloraFox on that phone
+```
+
+`--env` is this computer's `env_override.sh`, if it needs one. A small Firefox
+version (162.0.1 to 162.0.2) doesn't have to wait for IronFox; a big one does.
+The result is the branch `update/<version>` in the copy: after testing, get it with
+`git pull FOLDER update/<version>`.
+
+When it stops:
+
+1. Conflicts: fix them in the `ELORAFOX`-marked lines.
+2. An `apply_theme.py` error: Firefox added or renamed a color. The message names
+   it; add it to the palette.
+3. An `elorafox/edits` error shows the Firefox code that changed; update that edit
+   in the named file.
 4. If IronFox added or resized branding images, rerun the icon generator (it sizes
    each image from IronFox's matching file).
-5. If prebuild stops with an `apply_theme.py` error, Firefox added or renamed a
-   color: the message names it; add it to the palette. An `elorafox/edits` error
-   shows the Firefox code that changed; update that edit in the named file.
-6. Build and test as described in `docs/MAINTAINING.md`.
+
+More about testing: `docs/MAINTAINING.md`.
 
 ## Credits
 
