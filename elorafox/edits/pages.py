@@ -6,7 +6,7 @@
 Plain lists become an EloraPreferencePage, with EloraFox's header and cards. The others keep their layout and get
 EloraFox's background from EloraPageStyler.
 """
-from paths import COMPOSE_BASE, FENIX, FENIX_RES, LICENSES
+from paths import COMPOSE_BASE, ENGINE_GECKO, FENIX, FENIX_RES, LICENSES
 
 LISTS = (
     "AccessibilityFragment", "CustomizationFragment", "LinkSharingFragment", "OpenLinksInAppsFragment",
@@ -118,6 +118,68 @@ import app.elorafox.browser.ui.foxFilter
             ),
 /*            AboutPageItem(
                 AboutItem.Crashes,
+"""),
+    ],
+    # Fix for Firefox: the address of a page opened in a new tab could stay "about:blank". A tab starts with an empty page,
+    # and on slow phones the engine can report that one again just after the real page. That message is skipped once, and
+    # only until the page is loaded or another one starts, so a page that really goes to about:blank is still shown as that.
+    ENGINE_GECKO + "GeckoEngineSession.kt": [
+        ("""    internal var initialLoad = true
+
+    init {
+""", """    internal var initialLoad = true
+
+    /** ELORAFOX: whether the engine may still report the empty first page after the real one. */
+    private var mayReportEmptyPageLate = false
+
+    /** ELORAFOX: whether it did, so what it says about that page's security is skipped too. */
+    private var skippedEmptyPage = false
+
+    init {
+"""),
+        ("""                this@GeckoEngineSession.geckoPermissions = geckoPermissions
+                if (url == null) {
+                    return // ¯\\_(ツ)_/¯
+                }
+""", """                // ELORAFOX
+                if (mayReportEmptyPageLate && url == ABOUT_BLANK && !hasUserGesture) {
+                    mayReportEmptyPageLate = false
+                    skippedEmptyPage = true
+                    return
+                }
+
+                this@GeckoEngineSession.geckoPermissions = geckoPermissions
+                if (url == null) {
+                    return // ¯\\_(ツ)_/¯
+                }
+"""),
+        ("""                currentUrl = url
+                initialLoad = false
+                initialLoadRequest = null
+""", """                currentUrl = url
+                mayReportEmptyPageLate = initialLoad // ELORAFOX
+                initialLoad = false
+                initialLoadRequest = null
+"""),
+        ("""                if (initialLoad && securityInfo.origin?.startsWith(MOZ_NULL_PRINCIPAL) == true) {
+""", """                // ELORAFOX: or skippedEmptyPage
+                if ((initialLoad || skippedEmptyPage) && securityInfo.origin?.startsWith(MOZ_NULL_PRINCIPAL) == true) {
+"""),
+        ("""                pageLoadingUrl = url
+
+                // Ignore initial load of about:blank (see
+""", """                pageLoadingUrl = url
+                // ELORAFOX
+                mayReportEmptyPageLate = false
+                skippedEmptyPage = false
+
+                // Ignore initial load of about:blank (see
+"""),
+        ("""                fnprmsLogger.info("handleMessage GeckoView:PageStop uri=null") // uri intentionally hard-coded to null
+""", """                fnprmsLogger.info("handleMessage GeckoView:PageStop uri=null") // uri intentionally hard-coded to null
+                // ELORAFOX
+                mayReportEmptyPageLate = false
+                skippedEmptyPage = false
 """),
     ],
     # What the list of libraries leaves out, as it only knows the ones that Gradle downloads
