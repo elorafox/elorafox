@@ -27,7 +27,7 @@ Private browsers often ask you to put up with a plain look and long pages of set
 
 **If you just want to browse,** it's for you. Open it, type, and go. Ads and trackers are blocked from the first page, and there is nothing to set up. Basic mode shows only what most people need.
 
-**If you care deeply about privacy,** it's for you too. Switch to Advanced and IronFox's fine controls are all there. Choose how strict your protection is, from Balanced to Maximum.
+**If you care deeply about privacy,** it's for you too. Switch to Advanced for IronFox's fine controls. Choose how strict your protection is, from Balanced to Maximum.
 
 **Either way, it's beautiful.** Nobody has to trade good design for privacy.
 
@@ -51,6 +51,8 @@ Private browsers often ask you to put up with a plain look and long pages of set
 - **Handy, on your terms.** Saved passwords, form filling and protected video (for sites like Netflix) work from the start. One switch turns them all off, and each says what it does and why you might not want it.
 
 EloraFox is free and open source, for Android 8.0 or newer.
+
+**[How it differs from Firefox and IronFox](../docs/DIFFERENCES.md)**, with what each choice gives you and what it costs.
 
 ## Building it
 

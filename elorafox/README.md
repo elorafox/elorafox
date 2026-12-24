@@ -5,6 +5,8 @@ EloraFox is built on top of IronFox. This branch (`elorafox`) is IronFox plus:
 1. EloraFox's own files, kept in new folders so they never conflict with IronFox.
 2. A small number of edits to IronFox's own files, each marked with `ELORAFOX`.
 
+What that means for users, and why: [docs/DIFFERENCES.md](../docs/DIFFERENCES.md).
+
 To list every edit to IronFox's files: `git grep -n ELORAFOX -- ':!elorafox'`
 
 ## Where things live
@@ -17,7 +19,7 @@ To list every edit to IronFox's files: `git grep -n ELORAFOX -- ':!elorafox'`
 | `elorafox/fenix-overlay/` | Android app files that replace IronFox's (launcher icons, wordmarks, splash) or add to them (settings screens in `java/app/elorafox/browser/settings`). Copied in after IronFox's overlay during prebuild. |
 | `elorafox/theme/apply_theme.py` | EloraFox's colors (dark, light, private, pure black), Poppins and corner sizes. Change the palette at the top; prebuild writes it into the Firefox source. |
 | `elorafox/theme/fonts/` | Poppins, under the SIL Open Font License (`OFL.txt`). |
-| `elorafox/edits/` | Small edits to the Firefox app code, applied by `apply.py`: `toolbar.py` (buttons and their switches), `homepage.py` (homepage as a tab, custom homepage for Home and new tabs, Settings > Homepage), `settings.py` (main settings screen and its sections), `protection.py` (no protection questions during setup, uBlock Origin preinstalled), `menu.py` (three-dots menu as a panel on the toolbar's side), `modes.py` (Basic and Advanced mode, Appearance and Privacy & Security pages). |
+| `elorafox/edits/` | Small edits to the Firefox app code, applied by `apply.py`: `toolbar.py` (buttons and their switches), `homepage.py` (homepage as a tab, custom homepage for Home and new tabs, Settings > Homepage), `settings.py` (main settings screen and its sections), `protection.py` (no protection questions during setup, uBlock Origin preinstalled), `menu.py` (three-dots menu as a panel on the toolbar's side), `modes.py` (Basic and Advanced mode, Appearance and Privacy & Security pages), `home_design.py` (the lake, glass tab tray, suggested sites), `home_search.py` (searching in the homepage's own box), `tab_bar.py` (the bar with open tabs), `fonts.py` (Poppins where Firefox asks for Android's font), `pages.py` (Firefox's own settings pages in EloraFox's design, page slides, the address fix for new tabs). |
 | `elorafox/translate/` | How to translate EloraFox, and the script that adds a language and looks for mistakes. |
 | `elorafox/prebuild.sh` | EloraFox prebuild steps (renames IronFox to EloraFox in app text, applies the theme and edits). Called from the `ELORAFOX` hooks in `scripts/prebuild-if.sh`. |
 | `elorafox/update.py` | Moves EloraFox to a new IronFox or Firefox version in a separate copy (see below). |
