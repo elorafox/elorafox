@@ -102,6 +102,13 @@ EDITS = {
 """),
     ],
     FENIX + "settings/SettingsFragment.kt": [
+        ("""            if (settings.addressFeature) {
+                getString(R.string.preferences_autofill)
+            } else {
+                getString(R.string.preferences_credit_cards_2)
+            }
+""", """            getString(R.string.elora_addresses_cards) // ELORAFOX: says what is in there
+"""),
         ("""import android.view.View
 import android.widget.Toast
 """, """import android.view.View

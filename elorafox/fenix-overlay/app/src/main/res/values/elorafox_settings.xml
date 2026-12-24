@@ -80,6 +80,7 @@
     <string name="elora_privacy_dns">Secure DNS</string>
     <string name="elora_privacy_dns_summary">Hides the names of the sites you visit from your network</string>
     <string name="elora_privacy_data">Your data</string>
+    <string name="elora_addresses_cards">Addresses and payment cards</string>
     <string name="elora_privacy_more">More privacy settings</string>
     <string name="elora_privacy_more_summary">Tracking protection, HTTPS-only, and notifications</string>
     <string name="elora_privacy_go_advanced">Need finer control? Switch to Advanced mode</string>

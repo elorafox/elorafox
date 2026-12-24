@@ -60,6 +60,13 @@ EDITS = {
 """),
     ],
     FENIX + "settings/autofill/AutofillSettingFragment.kt": [
+        ("""        if (requireComponents.settings.addressFeature) {
+            showToolbar(getString(R.string.preferences_autofill))
+        } else {
+            showToolbar(getString(R.string.preferences_credit_cards_2))
+        }
+""", """        showToolbar(getString(R.string.elora_addresses_cards)) // ELORAFOX: says what is in there
+"""),
         ("""                    GeckoSettingsBridge.setAddressAutofillEnabled(context, requireComponents.core.engine)
                     return super.onPreferenceChange(preference, newValue)
 """, """                    // ELORAFOX: saved before the engine reads it

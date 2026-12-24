@@ -146,7 +146,7 @@ class EloraPrivacyFragment : Fragment() {
                     onClick = { open(R.id.savedLoginsAuthFragment) },
                 )
                 EloraLinkRow(
-                    title = stringResource(R.string.preferences_credit_cards_2),
+                    title = stringResource(R.string.elora_addresses_cards),
                     icon = iconsR.drawable.mozac_ic_credit_card_24,
                     palette = palette,
                     onClick = { open(R.id.autofill_graph) },
