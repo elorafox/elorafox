@@ -35,13 +35,24 @@ Private browsers often ask you to put up with a plain look and long pages of set
 
 - **Less clutter than Firefox.** Short menus, clear names, and settings sorted into a few simple pages.
 - **Search right on the homescreen.** Tap the box and type. The view softens, and only your words are left.
-- **Everything within reach.** Put the toolbar at the top or the bottom, and choose which buttons it shows.
+- **Ready from the start.** Ads are blocked and the settings make sense, so you can simply browse.
 
 ## Made with care
 
 - **Frosted glass.** Menus blur what is behind them and take on its color.
 - **A lake that follows the sun.** Dusk in the light theme, night in the dark one, and pure black for OLED screens.
-- **Your color.** Pick an accent color, or mix your own, and the whole browser wears it.
+
+## Make it yours
+
+It's lovely as it is, and almost everything you see can change.
+
+- **Your color, everywhere.** Pick an accent color, or mix your own, and the whole browser wears it, down to the fox.
+- **Toolbar.** At the top, or at the bottom near your thumb, with only the buttons you want.
+- **Homescreen.** Another background, your own shortcuts, or a page of your choice instead.
+- **Tabs.** Add a row of open tabs, like on a computer.
+- **Websites.** Darken bright pages, and make the text as big as you like.
+- **Extensions.** Install Firefox extensions to add what you miss.
+- **Basic or Advanced.** Basic keeps the settings short. Advanced opens up all the rest.
 
 ## Private from the start
 
