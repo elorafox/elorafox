@@ -62,7 +62,7 @@ python3 elorafox/update.py test --work FOLDER --phone SERIAL  # erases the Elora
 `--env` is this computer's `env_override.sh`, if it needs one. A small Firefox
 version (162.0.1 to 162.0.2) doesn't have to wait for IronFox; a big one does.
 The result is the branch `update/<version>` in the copy: after testing, get it with
-`git pull FOLDER update/<version>`.
+`git pull --no-rebase FOLDER update/<version>`.
 
 When it stops:
 
