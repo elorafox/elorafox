@@ -2,18 +2,18 @@
 # Sources
 
 # Firefox
-# Version: 162.0.1 (RELEASE)
+# Version: 162.0.2 (RELEASE)
 # https://github.com/mozilla-firefox/firefox/tags
 # https://hg-edge.mozilla.org/releases/mozilla-release/tags
-readonly IRONFOX_GECKO_COMMIT='fdd738b6e67272b321ff9d63b5fe032badd32d90'
-IRONFOX_GECKO_SHA512SUM='6b3e1a84fea919373964d631d7d09f69b36196721de34e712904f8ac613f1b80b74515bfcc0a12ddc27c0605136694c48bb49d0eddb3c954a4474b686a98f36f'
-readonly IRONFOX_GECKO_VERSION='162.0.1'
+readonly IRONFOX_GECKO_COMMIT='b9752a64d66f3a56ba7c6ae2811da23650f41a50'
+IRONFOX_GECKO_SHA512SUM='66edc8fa4c6b033849609a91f9f414b0050975acbc0825f87d2559a25dac5ecfdac69b233e08ce4af0fe7a283b63c77e4ccbda0063edf0f20c20daf357e3b207'
+readonly IRONFOX_GECKO_VERSION='162.0.2'
 
 # IronFox
 readonly IRONFOX_VERSION="${IRONFOX_GECKO_VERSION}"
 
 # This value is used for ex. producing reproducable archives, and its value should be bumped upon new releases
-readonly IRONFOX_VERSION_DATE='2026.12.17'
+readonly IRONFOX_VERSION_DATE='2026.12.24'
 
 # Application Services
 # Version: v162.0
