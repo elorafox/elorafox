@@ -56,6 +56,7 @@ import app.elorafox.browser.ui.EloraGrain
 import app.elorafox.browser.ui.hue
 import app.elorafox.browser.ui.isPureBlack
 import java.lang.ref.SoftReference
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,6 +81,10 @@ val EloraTileShape = RoundedCornerShape(18.dp)
 /** ELORAFOX: whether the mountain lake is behind the content, so that panels on it can be frosted glass. */
 val LocalEloraDusk = compositionLocalOf { false }
 
+/** The size of the picture elora_dusk. */
+private const val DUSK_WIDTH = 1080f
+private const val DUSK_HEIGHT = 2376f
+
 /** The last big picture, so coming back to the homepage doesn't load it again. */
 private object DuskPicture {
     private var key = 0
@@ -88,11 +93,25 @@ private object DuskPicture {
     fun cached(newKey: Int): ImageBitmap? = picture.get()?.takeIf { key == newKey }
 
     suspend fun load(resources: Resources, newKey: Int): ImageBitmap? =
-        withContext(Dispatchers.IO) { BitmapFactory.decodeResource(resources, R.drawable.elora_dusk)?.asImageBitmap() }
+        withContext(Dispatchers.IO) {
+                BitmapFactory.decodeResource(resources, R.drawable.elora_dusk, options(resources))?.asImageBitmap()
+            }
             ?.also {
                 key = newKey
                 picture = SoftReference(it)
             }
+
+    /** Makes the picture only as big as this screen needs: in full it takes 10 MB of memory. */
+    private fun options(resources: Resources): BitmapFactory.Options {
+        val screen = resources.displayMetrics
+        val scale = maxOf(screen.widthPixels / DUSK_WIDTH, screen.heightPixels / DUSK_HEIGHT)
+        return BitmapFactory.Options().apply {
+            if (scale < 1f) {
+                inDensity = DUSK_WIDTH.toInt()
+                inTargetDensity = ceil(DUSK_WIDTH * scale).toInt()
+            }
+        }
+    }
 }
 
 private const val BLUR_MS = 350
