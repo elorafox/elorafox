@@ -162,8 +162,8 @@
     <string name="elora_about_maker">%1$s is made by gaining, and built on Firefox and IronFox.</string>
     <!-- Below that sentence. ArchiveTune is the name of an app -->
     <string name="elora_about_credit">Design inspired by ArchiveTune</string>
-    <!-- Below that, as a warning about copies by others. The two addresses stay as they are. -->
-    <string name="elora_about_genuine">Get the real EloraFox only from elorafox.app or github.com/elorafox</string>
+    <!-- Below that, as a warning about copies by others. The address stays as it is. -->
+    <string name="elora_about_genuine">Download EloraFox only from the places listed on elorafox.app. Copies from other sites may be unsafe.</string>
 
     <!-- The setup after installing -->
     <!-- On the first page after installing. The name EloraFox comes under it, as a drawing. -->

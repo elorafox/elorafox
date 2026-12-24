@@ -56,7 +56,14 @@ EloraFox is free and open source, for Android 8.0 or newer.
 
 I## Getting the real EloraFox
 
-EloraFox comes only from [elorafox.app](https://elorafox.app) and [github.com/elorafox](https://github.com/elorafox). If it reaches an app store, elorafox.app will say so and link to it. A copy from anywhere else may have been changed, and a browser sees everything you do online, so please don't install those.
+Download EloraFox only from:
+
+- [elorafox.app](https://elorafox.app)
+- [the releases on this page](https://github.com/elorafox/elorafox/releases)
+
+When it reaches an app store, such as F-Droid or Google Play, it will be added here and on elorafox.app.
+
+Other sites with a similar name or look are not ours. A copy from there may have been changed, and a browser sees everything you do online, so please don't install it. If you find one, [tell us](https://github.com/elorafox/elorafox/issues).
 
 ## Building it
 
