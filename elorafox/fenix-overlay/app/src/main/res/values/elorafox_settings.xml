@@ -60,6 +60,8 @@
     <string name="elora_handy_media">Protected video and music</string>
     <!-- Netflix, Spotify, Google and Widevine are names -->
     <string name="elora_handy_media_summary">Lets sites like Netflix and Spotify play. Each site asks you first. Why turn it off: it uses Widevine, Google\'s closed software, which could help a site recognize your phone.</string>
+    <!-- Replaces Firefox's "Allow %1$s to play DRM-controlled content?". %1$s is the address of a website. -->
+    <string name="mozac_feature_sitepermissions_media_key_system_access_title">Allow %1$s to play protected video and music?</string>
     <string name="elora_handy_passwords">Save passwords</string>
     <string name="elora_handy_passwords_summary">Offers to remember your passwords and fills them in. They are stored encrypted on this phone. Why turn it off: you use another password manager, or share this phone.</string>
     <string name="elora_handy_addresses">Fill in addresses</string>

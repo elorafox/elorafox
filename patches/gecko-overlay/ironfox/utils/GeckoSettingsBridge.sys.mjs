@@ -640,6 +640,9 @@ function boolPrefHasUISetting(pref) {
     "extensions.formautofill.addresses.enabled",
     "extensions.formautofill.creditCards.enabled",
     "javascript.enabled",
+    // ELORAFOX: protected video and music, see EloraHandyFeatures.kt
+    "media.eme.enabled",
+    "media.mediadrm-widevinecdm.visible",
     "javascript.options.jit_trustedprincipals",
     "javascript.options.wasm",
     "media.peerconnection.enabled",
