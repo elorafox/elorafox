@@ -986,12 +986,14 @@ function prep_fenix() {
     local -r fenix_app_id_suffix='browser.nightly'
   fi
   local -r fenix_app_id="app.elorafox.${fenix_app_id_suffix}"
+  ## ELORAFOX: nightly has its own shared ID, so that a test-signed nightly can sit next to the signed release.
+  ## The release's ID (app.elorafox.browser.sharedID) must never change: updates would be refused.
 
   # shellcheck disable=SC2140
   "${IRONFOX_SED}" -i \
     -e 's|applicationId "org.mozilla"|applicationId "app.elorafox"|g' \
     -e "s|applicationIdSuffix \"".firefox\""|applicationIdSuffix \"".${fenix_app_id_suffix}\""|g" \
-    -e 's|"sharedUserId": "org.mozilla.firefox.sharedID"|"sharedUserId": "app.elorafox.browser.sharedID"|g' \
+    -e "s|\"sharedUserId\": \"org.mozilla.firefox.sharedID\"|\"sharedUserId\": \"${fenix_app_id}.sharedID\"|g" \
     -e "s/Config.releaseVersionName(project)/'${IRONFOX_IF_VERSION}'/" \
     "${IRONFOX_FENIX}/app/build.gradle" || return 1
 
