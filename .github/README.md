@@ -8,12 +8,9 @@
 
 The browser that's easy to use, serious about privacy, and beautiful to look at.
 
-[Website](https://elorafox.app) · [Privacy policy](https://elorafox.app/privacy.html) · [Report a problem](https://github.com/elorafox/elorafox/issues)
+[Download](https://github.com/elorafox/elorafox/releases/latest) · [Website](https://elorafox.app) · [Privacy policy](https://elorafox.app/privacy.html) · [Report a problem](https://github.com/elorafox/elorafox/issues)
 
 </div>
-
-> [!NOTE]
-> EloraFox is still being tested and has no public release yet.
 
 <div align="center">
 
@@ -37,15 +34,12 @@ Private browsers often ask you to put up with a plain look and long pages of set
 - **Search right on the homescreen.** Tap the box and type. The view softens, and only your words are left.
 - **Ready from the start.** Ads are blocked and the settings make sense, so you can simply browse.
 
-## Made with care
-
-- **Frosted glass.** Menus blur what is behind them and take on its color.
-- **A lake that follows the sun.** Dusk in the light theme, night in the dark one, and pure black for OLED screens.
-
 ## Make it yours
 
 It's lovely as it is, and almost everything you see can change.
 
+- **A lake that follows the sun.** Dusk in the light theme, night in the dark one, and pure black for OLED screens.
+- **Frosted glass.** Menus blur what is behind them and take on its color. One switch turns that off.
 - **Your color, everywhere.** Pick an accent color, or mix your own, and the whole browser wears it, down to the fox.
 - **Toolbar.** At the top, or at the bottom near your thumb, with only the buttons you want.
 - **Homescreen.** Another background, your own shortcuts, or a page of your choice instead.
@@ -56,7 +50,7 @@ It's lovely as it is, and almost everything you see can change.
 
 ## Private from the start
 
-- **uBlock Origin is built in** and stops ads, trackers and known phishing sites.
+- **uBlock Origin comes with it** and stops ads, trackers and known phishing sites.
 - **No telemetry, no ads, no sponsored links.**
 - **Three levels of protection.** Balanced is made not to break websites. Strict and Maximum go further.
 - **Handy, on your terms.** Saved passwords, form filling and protected video (for sites like Netflix) work from the start. One switch turns them all off, and each says what it does and why you might not want it.
