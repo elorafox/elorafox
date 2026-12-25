@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.elorafox.browser.home.LocalEloraDusk
 import app.elorafox.browser.home.eloraGlass
+import app.elorafox.browser.home.eloraNameColor
 import app.elorafox.browser.ui.eloraFoxFilter
 import kotlin.math.cos
 import kotlin.math.sin
@@ -153,8 +154,8 @@ private fun WelcomeTitle(spoken: String) {
             painter = painterResource(R.drawable.elora_wordmark),
             contentDescription = null,
             modifier = Modifier.size(WORDMARK_WIDTH_DP.dp, WORDMARK_HEIGHT_DP.dp),
-            // The same as the tagline
-            tint = MaterialTheme.colorScheme.primary,
+            // The same as on the homescreen
+            tint = eloraNameColor(null),
         )
     }
 }
