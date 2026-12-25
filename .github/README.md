@@ -65,7 +65,7 @@ EloraFox is free and open source, for Android 8.0 or newer.
 
 **[How it differs from Firefox and IronFox](../docs/DIFFERENCES.md)**, with what each choice gives you and what it costs.
 
-I## Getting the real EloraFox
+## Getting the real EloraFox
 
 Download EloraFox only from:
 
