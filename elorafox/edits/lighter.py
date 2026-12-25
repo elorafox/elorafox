@@ -7,6 +7,12 @@ never used at all. Without it the app's texts use the phone's emoji too.
 from paths import FENIX
 
 EDITS = {
+    # Leftovers of the build that Firefox puts in the app: they name the folders of the computer that built it
+    "android-components/components/feature/webcompat/build.gradle": [
+        ('"**/data/interventions", "**/templates"\n',
+         '"**/data/interventions", "**/templates",\n'
+         '                "**/.deps/**", "**/__pycache__/**", "**/runtests.py"\n'),
+    ],
     "fenix/app/build.gradle": [
         ("""    implementation libs.androidx.emoji2.bundled
 """, ""),

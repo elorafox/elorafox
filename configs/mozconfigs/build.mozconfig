@@ -80,7 +80,7 @@ export LDFLAGS="${IRONFOX_COMPILER_FLAGS}"
 
 # Set Rust flags
 export RUSTDOCFLAGS="${IRONFOX_RUST_FLAGS} -Crelro-level=full"
-export RUSTFLAGS="${IRONFOX_RUST_FLAGS} -Crelro-level=full"
+export RUSTFLAGS="${IRONFOX_RUST_FLAGS} ${IRONFOX_RUST_REMAP_FLAGS} -Crelro-level=full" # ELORAFOX: remap
 
 # Set WASI sysroot path
 ac_add_options --with-wasi-sysroot="${IRONFOX_WASI}/share/wasi-sysroot"

@@ -430,6 +430,9 @@ function prepare_as() {
   "${IRONFOX_SED}" -i -e '/NDK ez-install/,/^$/d' "${IRONFOX_AS}/libs/verify-android-ci-environment.sh" || return 1
   "${IRONFOX_SED}" -i -e '/content {/,/}/d' "${IRONFOX_AS}/build.gradle" || return 1
 
+  # ELORAFOX: keep the name of the build folder out of NSPR too (its build doesn't see our compiler flags)
+  "${IRONFOX_SED}" -i -e 's|^"${NSS_SRC_DIR}"/nspr/configure|CFLAGS="${IRONFOX_COMPILER_REMAP_FLAGS}" &|' "${IRONFOX_AS}/libs/build-nss-android.sh" || return 1
+
   # Replace undesired Maven repos (ex. Mozilla's) with mavenLocal
   localize_maven || return 1
 

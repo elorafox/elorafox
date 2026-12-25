@@ -1601,8 +1601,13 @@ if [[ -z "${IRONFOX_COMPILER_FLAGS_OVERRIDE+x}" ]] || [[ "${IRONFOX_COMPILER_FLA
 fi
 readonly IRONFOX_COMPILER_FLAGS_OVERRIDE
 
+# ELORAFOX: compilers write the names of the source files into the app. Without these flags that includes the folder it
+## was built in, and so the name of the person who built it
+readonly IRONFOX_COMPILER_REMAP_FLAGS="-ffile-prefix-map=${IRONFOX_ROOT}=/elorafox"
+readonly IRONFOX_RUST_REMAP_FLAGS="--remap-path-prefix=${IRONFOX_ROOT}=/elorafox"
+
 # Compiler flags
-readonly IRONFOX_COMPILER_FLAGS_DEFAULT='-DNDEBUG -O3 -flto=full -fstack-clash-protection -fstack-protector-strong -ftrivial-auto-var-init=zero -fwrapv'
+readonly IRONFOX_COMPILER_FLAGS_DEFAULT="-DNDEBUG -O3 -flto=full -fstack-clash-protection -fstack-protector-strong -ftrivial-auto-var-init=zero -fwrapv ${IRONFOX_COMPILER_REMAP_FLAGS}"
 if [[ -z "${IRONFOX_COMPILER_FLAGS+x}" ]] || [[ "${IRONFOX_COMPILER_FLAGS}" == "" ]] || [[ "${IRONFOX_COMPILER_FLAGS}" == "null" ]]; then
   IRONFOX_COMPILER_FLAGS="${IRONFOX_COMPILER_FLAGS_DEFAULT}"
 elif [[ "${IRONFOX_COMPILER_FLAGS_OVERRIDE}" == 1 ]]; then
