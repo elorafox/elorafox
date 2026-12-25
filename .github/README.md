@@ -76,6 +76,17 @@ When it reaches an app store, such as F-Droid or Google Play, it will be added h
 
 Other sites with a similar name or look are not ours. A copy from there may have been changed, and a browser sees everything you do online, so please don't install it. If you find one, [tell us](https://github.com/elorafox/elorafox/issues).
 
+<details>
+<summary>How to check a download</summary>
+
+Every release is signed with the same key. Android refuses an update that isn't. To check a file before you install it for the first time, run `apksigner verify --print-certs FILE.apk`, or use an app that shows certificates. The SHA-256 fingerprint has to be:
+
+```
+8C:E5:D8:82:14:6D:DB:24:F5:7E:7E:62:F5:42:43:75:5C:7E:BE:C0:F5:BE:B2:17:33:84:CF:04:3C:85:FA:2B
+```
+
+</details>
+
 ## Building it
 
 EloraFox uses IronFox's build scripts, on Linux. The first build downloads a lot and takes a few hours.
