@@ -38,6 +38,54 @@ EDITS = {
     }
 
     private fun observePageTrackingProtectionUpdates("""),
+        # Firefox opens its homepage to edit an address, and stays on the page only after a search. Always stay
+        ("""                val searchTerms = selectedTab.content.searchTerms
+                if (searchTerms.isBlank()) {
+                    navController.navigate(
+                        BrowserFragmentDirections.actionGlobalHome(
+                            focusOnAddressBar = true,
+                            sessionToStartSearchFor = selectedTab.id,
+                        )
+                    )
+                } else {
+                    if (!settings.showAddressBarInFocusMode) {
+                        store.dispatch(SearchQueryUpdated(BrowserToolbarQuery(searchTerms), true))
+                    }
+                    appStore.dispatch(SearchStarted(selectedTab.id))
+                }
+""", """                // ELORAFOX: type in the toolbar, over the page
+                val text =
+                    selectedTab.content.searchTerms.ifBlank {
+                        URLStringUtils.toLosslessEditableUrl(selectedTab.getUrl().orEmpty())
+                    }
+                if (!settings.showAddressBarInFocusMode) {
+                    store.dispatch(SearchQueryUpdated(BrowserToolbarQuery(text), true))
+                }
+                appStore.dispatch(SearchStarted(selectedTab.id))
+"""),
+        ("""import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
+""", """import mozilla.components.browser.state.ext.getUrl
+import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
+"""),
+        # ... until another tab takes its place, such as a link from another app
+        ("""                observePageOriginUpdates(store)
+""", """                observePageOriginUpdates(store)
+                eloraEndSearchOfOtherTabs() // ELORAFOX
+"""),
+        ("""    private fun observePageOriginUpdates(""", """    /** ELORAFOX: the address being typed belongs to the tab it was started in. */
+    private fun eloraEndSearchOfOtherTabs() {
+        browserStore.observeWhileActive {
+            distinctUntilChangedBy { it.selectedTabId }
+                .collect {
+                    val search = appStore.state.searchState
+                    if (search.isSearchActive && search.sourceTabId != null && search.sourceTabId != it.selectedTabId) {
+                        appStore.dispatch(SearchEnded)
+                    }
+                }
+        }
+    }
+
+    private fun observePageOriginUpdates("""),
         # The optional shortcut slot must not repeat a button that is already shown
         ("""                    ToolbarActionConfig(it, true) {
                         !shouldUseExpandedToolbar || !isTallWindow || isWideWindow
