@@ -246,6 +246,24 @@ private class MenuBottomSheetDialog(
 """, """    } while (event.changes.any { it.pressed })
 }
 """),
+        # Back and Forward are in the toolbar already: here only while they are switched off there
+        ("""import org.mozilla.fenix.components.menu.configuration.CustomTabMenuConfiguration
+""", """import org.mozilla.fenix.components.menu.configuration.CustomTabMenuConfiguration
+import org.mozilla.fenix.components.menu.configuration.FenixMenuItem
+"""),
+        ("""                    customizationInfo = readMenuCustomization(),
+                )
+            MenuAccessPoint.Home""", """                    customizationInfo = readMenuCustomization(),
+                ).map { section -> // ELORAFOX: no Back or Forward that the toolbar already shows
+                    val settings = requireComponents.settings
+                    section.copy(
+                        items = section.items.filterNot {
+                            (it == FenixMenuItem.Back && settings.eloraToolbarBack) ||
+                                (it == FenixMenuItem.Forward && settings.eloraToolbarForward)
+                        }
+                    )
+                }
+            MenuAccessPoint.Home"""),
     ],
     # Round buttons on top, then one item per line
     CONFIGURATION + "BrowserMenuConfiguration.kt": [
