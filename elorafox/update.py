@@ -2,12 +2,13 @@
 """Move EloraFox to a new IronFox or Firefox version, in a separate copy.
 
   update.py check                 what is new (only reads)
+  update.py notify                the same, and open an issue on GitHub if there is something new (the daily check does this)
   update.py prepare               make the copy, merge the new IronFox and/or set the new Firefox version, download,
                                   apply every patch and edit
   update.py build                 build the app in the copy (hours)
   update.py test --phone SERIAL   install that app on a test phone and try it. This erases the EloraFox that is there
 
-It never uploads anything, and never changes the branch you work on: the result is the branch `update/<version>` in the
+Apart from that issue it never uploads anything, and it never changes the branch you work on: the result is the branch `update/<version>` in the
 copy. Every step stops at the first problem and says what it was.
 
 The copy goes in the folder given by --work or ELORAFOX_UPDATE_DIR. It needs about 80 GB.
@@ -27,6 +28,11 @@ import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 BRANCH = "elorafox"
+IRONFOX = "https://github.com/ironfox-oss/IronFox"
+# IronFox's release tags are kept apart: ours have the same kind of name (v162.0.2)
+IRONFOX_TAGS = "refs/ironfox-tags"
+GITHUB = "elorafox/elorafox"
+MAINTAINER = "gaining"
 MOZILLA_VERSIONS = "https://product-details.mozilla.org/1.0/mobile_versions.json"
 MOZILLA_TAGS = "https://hg-edge.mozilla.org/releases/mozilla-release/json-tags"
 APP_ID = "app.elorafox.browser.nightly"
@@ -53,8 +59,10 @@ def numbers(version):
     return tuple(int(n) for n in version.lstrip("v").split("."))
 
 
-def release_tags(cwd=REPO):
-    return sorted((t for t in run("git", "tag", cwd=cwd).split() if re.fullmatch(r"v\d+(\.\d+)+", t)), key=numbers)
+def release_tags():
+    run("git", "fetch", "--no-tags", IRONFOX, f"+refs/tags/v*:{IRONFOX_TAGS}/v*")
+    tags = run("git", "for-each-ref", "--format=%(refname:lstrip=2)", IRONFOX_TAGS).split()
+    return sorted((t for t in tags if re.fullmatch(r"v\d+(\.\d+)+", t)), key=numbers)
 
 
 def pinned(text, name):
@@ -66,16 +74,15 @@ def pinned(text, name):
 
 def plan():
     """What EloraFox is on, and what it could move to."""
-    run("git", "fetch", "origin", "--tags")
     tags = release_tags()
-    merged = [t for t in tags if subprocess.run(["git", "merge-base", "--is-ancestor", t, BRANCH], cwd=REPO).returncode == 0]
+    merged = [t for t in tags if subprocess.run(["git", "merge-base", "--is-ancestor", f"{IRONFOX_TAGS}/{t}", BRANCH], cwd=REPO).returncode == 0]
     if not merged:
         raise Stop(f"No IronFox release found in the branch {BRANCH}")
     ours = pinned(run("git", "show", f"{BRANCH}:scripts/versions.sh"), "IRONFOX_GECKO_VERSION")
     ironfox_new = tags[-1] if numbers(tags[-1]) > numbers(merged[-1]) else None
     base = ours
     if ironfox_new:
-        base = pinned(run("git", "show", f"{ironfox_new}:scripts/versions.sh"), "IRONFOX_GECKO_VERSION")
+        base = pinned(run("git", "show", f"{IRONFOX_TAGS}/{ironfox_new}:scripts/versions.sh"), "IRONFOX_GECKO_VERSION")
         if numbers(base) < numbers(ours):
             base = ours
     firefox = fetch_json(MOZILLA_VERSIONS)["version"]
@@ -104,6 +111,41 @@ def cmd_check(_args):
         print(f"Next: `update.py prepare` makes a copy for {p['target']}.")
     elif not p["waiting"]:
         print("Nothing to do.")
+
+
+def news(p):
+    """Title and text of the issue for what is new, or None."""
+    now = f"EloraFox is on Firefox {p['ours']} (IronFox {p['ironfox_now']})."
+    notes = f"What changed in Firefox: https://www.firefox.com/en-US/firefox/android/{p['firefox']}/releasenotes/\n" \
+            "Security fixes: https://www.mozilla.org/en-US/security/advisories/"
+    if p["ironfox_new"] or p["firefox_new"]:
+        parts = [f"Firefox {p['target']}"] if p["target"] != p["ours"] else []
+        if p["ironfox_new"]:
+            parts.append(f"IronFox {p['ironfox_new']}")
+            notes += f"\nWhat changed in IronFox: {IRONFOX}/blob/{p['ironfox_new']}/CHANGELOG.md"
+        return "Update to " + " and ".join(parts), f"{now}\n\nNext: `elorafox/update.py prepare`\n\n{notes}"
+    if p["waiting"]:
+        return (f"Firefox {p['firefox']} is out, waiting for IronFox",
+                f"{now}\n\nThis is a big new version, so IronFox's changes have to be ready for it first. "
+                f"There will be another issue when they are.\n\n{notes}")
+    return None
+
+
+def cmd_notify(args):
+    cmd_check(args)
+    new = news(plan())
+    if args.try_out:
+        new = ("Test of the daily check", "The daily check for new versions can open issues. This one can be closed.")
+    if not new:
+        return
+    title, text = new
+    known = json.loads(run("gh", "issue", "list", "-R", GITHUB, "--state", "all", "--label", "new version",
+                           "--limit", "500", "--json", "title"))
+    if any(issue["title"] == title for issue in known):
+        print(f"There is already an issue: {title}")
+        return
+    print(run("gh", "issue", "create", "-R", GITHUB, "--title", title, "--body", text,
+              "--label", "new version", "--assignee", MAINTAINER))
 
 
 def work_dir(args):
@@ -191,7 +233,9 @@ def cmd_prepare(args):
         shutil.copy(args.env, copy / "env_override.sh")
 
     if p["ironfox_new"]:
-        merge = subprocess.run(["git", "merge", "--no-edit", p["ironfox_new"]], cwd=copy, capture_output=True, text=True)
+        ref = f"{IRONFOX_TAGS}/{p['ironfox_new']}"
+        run("git", "fetch", "--no-tags", REPO, f"{ref}:{ref}", cwd=copy)
+        merge = subprocess.run(["git", "merge", "-m", f"Merge IronFox {p['ironfox_new']}", ref], cwd=copy, capture_output=True, text=True)
         if merge.returncode:
             files = run("git", "diff", "--name-only", "--diff-filter=U", cwd=copy, check=False)
             raise Stop(f"IronFox {p['ironfox_new']} and EloraFox changed the same lines. Fix these in {copy}:\n{files or merge.stderr}")
@@ -272,15 +316,16 @@ def cmd_test(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=("check", "prepare", "build", "test"))
+    parser.add_argument("step", choices=("check", "notify", "prepare", "build", "test"))
     parser.add_argument("--work", default=os.environ.get("ELORAFOX_UPDATE_DIR"), help="folder for the copy")
     parser.add_argument("--env", default=os.environ.get("ELORAFOX_BUILD_ENV"), help="this computer's env_override.sh")
     parser.add_argument("--phone", help="the test phone, as `adb devices` names it")
+    parser.add_argument("--try-out", action="store_true", help="with notify: open a test issue")
     args = parser.parse_args()
     if args.step == "test" and not args.phone:
         parser.error("test needs --phone")
     try:
-        {"check": cmd_check, "prepare": cmd_prepare, "build": cmd_build, "test": cmd_test}[args.step](args)
+        {"check": cmd_check, "notify": cmd_notify, "prepare": cmd_prepare, "build": cmd_build, "test": cmd_test}[args.step](args)
     except Stop as problem:
         sys.exit(f"STOPPED: {problem}")
 

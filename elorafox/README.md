@@ -50,7 +50,9 @@ the font is read from the ArchiveTune checkout next to this one
 
 ## Updating to a new IronFox or Firefox
 
-`elorafox/update.py` does it in a separate copy, and never uploads anything:
+Every day, GitHub looks for new versions (`.github/workflows/new-versions.yml`) and opens an issue when there is one.
+
+`elorafox/update.py` does the update in a separate copy, and never uploads it:
 
 ```sh
 python3 elorafox/update.py check      # what is new

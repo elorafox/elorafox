@@ -1,0 +1,33 @@
+# Looks once a day for a new Firefox or IronFox, and opens an issue when there is one. It never changes the code.
+name: New versions
+
+on:
+  schedule:
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+    inputs:
+      try_out:
+        description: Open a test issue
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: new-versions
+
+jobs:
+  check:
+    if: github.repository == 'elorafox/elorafox'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: elorafox
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 elorafox/update.py notify ${{ inputs.try_out && '--try-out' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
