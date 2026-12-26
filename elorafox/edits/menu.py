@@ -459,4 +459,13 @@ import androidx.compose.foundation.shape.CircleShape
                     shape = MaterialTheme.shapes.large,
 """),
     ],
+    # The counter an add-on puts behind its name, "uBlock Origin (12)", left no room for the name itself
+    FENIX + "addons/ExtensionsMenuItemProvider.kt": [
+        ("""            actions.isNotEmpty() -> MenuItemSummary(text = Text.String(actions.joinToString { it.label }))
+""", """            actions.isNotEmpty() -> // ELORAFOX: names without their counters, those show in the list
+                MenuItemSummary(
+                    text = Text.String(actions.joinToString { it.label.replace(Regex("\\\\s*\\\\(\\\\d[^)]*\\\\)$"), "") })
+                )
+"""),
+    ],
 }
