@@ -315,6 +315,13 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
       default = false,
     )
 
+  // ELORAFOX: when "Later" was tapped, to ask again after a few days
+  var updaterDismissedMillis by
+    longPreference(
+      key = context.getPreferenceKey(R.string.pref_key_updater_dismissed_time),
+      default = 0L,
+    )
+
   var updaterDismissedVersion by
     stringPreference(
       key = context.getPreferenceKey(R.string.pref_key_updater_dismissed_version),

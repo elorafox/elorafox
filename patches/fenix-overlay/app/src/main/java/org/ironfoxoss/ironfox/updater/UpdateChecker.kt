@@ -27,7 +27,7 @@ sealed interface CheckResult {
   /** A newer build exists. */
   data class Available(val offer: UpdateOffer) : CheckResult
 
-  /** A newer build exists but the user already dismissed that version. */
+  /** A newer build exists but the user dismissed that version in the last few days. */
   data class Dismissed(val offer: UpdateOffer) : CheckResult
 }
 
@@ -66,10 +66,15 @@ class UpdateChecker(
     settings.updaterLastCheckMillis = clock()
     return when {
       !VersionCode.isNewerBuild(offer.versionCode, installedVersionCode) -> CheckResult.UpToDate
-      !manual && offer.version == settings.updaterDismissedVersion -> CheckResult.Dismissed(offer)
+      !manual && isDismissed(offer) -> CheckResult.Dismissed(offer)
       else -> CheckResult.Available(offer)
     }
   }
+
+  /** ELORAFOX: "Later" means a few days, not never: an update can close security holes. */
+  private fun isDismissed(offer: UpdateOffer): Boolean =
+    offer.version == settings.updaterDismissedVersion &&
+      clock() - settings.updaterDismissedMillis in 0 until DISMISSED_MILLIS
 
   private fun isDue(): Boolean {
     val now = clock()
@@ -89,6 +94,7 @@ class UpdateChecker(
   }
 
   private companion object {
+    const val DISMISSED_MILLIS = 3 * 24 * 3_600_000L
     const val FAILURE_COOLDOWN_MILLIS = 15 * 60_000L
     const val FEED_TIMEOUT_SECONDS = 10L
     const val MILLIS_PER_HOUR = 3_600_000L

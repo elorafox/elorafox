@@ -175,4 +175,5 @@
     <string name="elora_setup_welcome">Welcome to</string>
     <string name="elora_setup_default_title">Open links in EloraFox</string>
     <string name="elora_setup_default_text">Make it your default browser, and links from your other apps open here.</string>
+    <string name="pref_key_updater_dismissed_time" translatable="false">pref_key_updater_dismissed_time</string>
 </resources>

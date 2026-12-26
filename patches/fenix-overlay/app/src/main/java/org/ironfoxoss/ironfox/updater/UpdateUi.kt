@@ -39,7 +39,7 @@ class UpdateUi(
    *
    * Update (or Install, once the APK is already downloaded) installs the APK, unless IronFox came from a known
    * store and the user did not choose direct downloads: then the button opens that store. Later remembers the
-   * version so it is not offered again; Release notes opens them in a new IronFox tab.
+   * version so it is not offered again for a few days (ELORAFOX); Release notes opens them in a new IronFox tab.
    */
   fun showUpdateDialog(offer: UpdateOffer) = showDialog(offer) {}
 
@@ -53,6 +53,7 @@ class UpdateUi(
       .setTitle(R.string.updater_dialog_title)
       .setNegativeButton(R.string.updater_dialog_later) { _, _ ->
         controller.settings.updaterDismissedVersion = offer.version
+        controller.settings.updaterDismissedMillis = System.currentTimeMillis() // ELORAFOX
       }
       .setNeutralButton(R.string.updater_dialog_release_notes) { _, _ -> openReleaseNotes(offer) }
       .setOnDismissListener { dialogShowing.set(false) }
