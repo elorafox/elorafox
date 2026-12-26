@@ -166,12 +166,16 @@ class UpdateController private constructor(
     fetcher = newFetcher(DOWNLOAD_HOSTS), // ELORAFOX
     cacheDir = appContext.cacheDir,
     verifier = ApkVerifier(PackageArchiveInspector(packageManager), IFConstants.IRONFOX_APP_ID),
+    isAllowedSource = { EloraReleases.isOurs(it) || (insecureHttpAllowed && it.startsWith("http://")) }, // ELORAFOX
   )
+
+  /** Only in test builds, for a local server. */
+  private val insecureHttpAllowed: Boolean
+    get() = IFConstants.IRONFOX_NIGHTLY && settings.updaterAllowInsecureHttp
 
   private fun newFetcher(extraHosts: String = ""): AllowlistedFetcher {
     val host = URI(IFConstants.IRONFOX_UPDATER_URL).host.orEmpty() + "," + extraHosts
-    val allowInsecureHttp = IFConstants.IRONFOX_NIGHTLY && settings.updaterAllowInsecureHttp
-    return AllowlistedFetcher(client, HostAllowlist(host, allowInsecureHttp))
+    return AllowlistedFetcher(client, HostAllowlist(host, insecureHttpAllowed))
   }
 
   companion object {

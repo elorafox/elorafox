@@ -11,11 +11,13 @@ import org.ironfoxoss.core.IFConstants
  * @param fetcher Fetches the APK within the host allowlist.
  * @param cacheDir The app cache directory; APKs live in an `updates` folder inside it.
  * @param verifier Verifies every APK before it is handed out, including cached ones.
+ * @param isAllowedSource ELORAFOX: whether an update may be downloaded from this link in the feed.
  */
 class ApkDownloader(
   private val fetcher: AllowlistedFetcher,
   cacheDir: File,
   private val verifier: ApkVerifier,
+  private val isAllowedSource: (String) -> Boolean,
 ) {
   private val updatesDir = File(cacheDir, UPDATES_DIR)
 
@@ -60,6 +62,8 @@ class ApkDownloader(
 
   private fun download(offer: UpdateOffer, target: File, onProgress: (Int) -> Unit) {
     if (!IFConstants.IRONFOX_UPDATER) return
+    // ELORAFOX: before anything is requested
+    if (!isAllowedSource(offer.apkUrl)) throw ApkVerificationException(ApkVerificationException.Reason.SOURCE)
     check(updatesDir.isDirectory || updatesDir.mkdirs()) { "Cannot create $updatesDir" }
     val partial = File(updatesDir, target.name + PARTIAL_SUFFIX)
     try {

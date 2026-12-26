@@ -18,6 +18,8 @@ from pathlib import Path
 
 PACKAGE = "app.elorafox.browser"
 RELEASES = "https://github.com/elorafox/elorafox/releases"
+# What the app accepts, as in EloraReleases.kt of the updater
+LINK = re.compile(re.escape(RELEASES) + r"/download/v[0-9]+(\.[0-9]+)*/EloraFox-[0-9A-Za-z][0-9A-Za-z._-]*\.apk")
 SIGNER = "8ce5d882146ddb24f57e7e62f54243755c7ebec0f5beb2173384cf043c85fa2b"
 # The last three bits of the version code, as in Variant.kt of the updater
 VARIANTS = {0b000: "armeabi-v7a", 0b010: "arm64-v8a", 0b110: "x86_64", 0b111: "universal"}
@@ -53,6 +55,8 @@ def describe(apk):
     with open(apk, "rb") as file:
         checksum = sha512(file)
     url = f"{RELEASES}/download/v{version}/{Path(apk).name}"
+    if not LINK.fullmatch(url):
+        sys.exit(f"ERROR: the app would refuse {url}")
     print(f"{variant}: {version} ({code}), comparing with {url}")
     with urllib.request.urlopen(url) as response:
         if sha512(response) != checksum:

@@ -19,7 +19,7 @@ interface ArchiveInspector {
  */
 class ApkVerificationException(val reason: Reason) : Exception("APK verification failed: $reason") {
   /** The checks, in the order they run. */
-  enum class Reason { HASH, PACKAGE, VERSION_CODE, VARIANT }
+  enum class Reason { SOURCE, /* ELORAFOX */ HASH, PACKAGE, VERSION_CODE, VARIANT }
 }
 
 /**
