@@ -126,6 +126,15 @@ import app.elorafox.browser.ui.foxFilter
     ],
     FENIX_RES + "values/ironfox_updater_strings.xml": [
         ("""Learn more at https://ironfoxoss.org<""", """Learn more at https://elorafox.app<"""),
+        ("""EloraFox checks the EloraFox release server for new versions and asks before installing them.<""",
+         """Once a day, when you open EloraFox, it asks elorafox.app for the newest version. Nothing is downloaded or installed before you say so.<"""),
+        ("""downloads it right away on any connection, including mobile data. Updates are up to about 200 MB.<""",
+         """downloads it right away, on mobile data too. That is about 150 MB each time.<"""),
+        ("""will download it right away on any connection, including mobile data. Updates are up to about 200 MB. You still choose when to install.<""",
+         """will download it right away, on mobile data too. That is about 150 MB each time. You still choose when to install.<"""),
+        ("""<string name="updater_dialog_message">EloraFox %1$s is available.<""",
+         """<string name="updater_dialog_message">EloraFox %1$s is here. The download is about 150 MB and comes from GitHub. Your tabs and settings stay.<"""),
+        (""">Release notes<""", """>What’s new<"""),
     ],
     # Fix for Firefox: the address of a page opened in a new tab could stay "about:blank". A tab starts with an empty page,
     # and on slow phones the engine can report that one again just after the real page. That message is skipped once, and

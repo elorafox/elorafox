@@ -156,7 +156,10 @@
     <string name="elora_appearance_gestures">Gestures and tab bar</string>
     <string name="elora_appearance_gestures_summary">Swipes, tab bar, and toolbar shortcut</string>
     <string name="elora_settings_about">About</string>
-    <string name="elora_settings_about_summary">Version, licenses, and updates</string>
+    <string name="elora_settings_about_summary">Version, privacy policy, and licenses</string>
+    <string name="elora_settings_updates_summary">New versions of EloraFox</string>
+    <!-- Shown for a moment after someone chooses to update -->
+    <string name="elora_update_downloading">Downloading the update. You can keep browsing in EloraFox.</string>
 
     <!-- On the About page. %1$s is the app's name. "gaining" is the name of the person who makes it, and stays as it is. -->
     <string name="elora_about_maker">%1$s is made by gaining, and built on Firefox and IronFox.</string>

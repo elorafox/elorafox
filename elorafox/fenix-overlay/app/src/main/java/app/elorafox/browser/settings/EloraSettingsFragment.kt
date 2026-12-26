@@ -218,6 +218,13 @@ internal enum class EloraSettingsItem(
         EloraSettingsSection.Developer.id,
         isAdvanced = true,
     ),
+    Updates(
+        R.string.updater_title,
+        R.string.elora_settings_updates_summary,
+        iconsR.drawable.mozac_ic_update_circle_24,
+        R.id.ironFoxSettingsFragment,
+        EloraAdvancedSection.Updates.id,
+    ),
     About(
         R.string.elora_settings_about,
         R.string.elora_settings_about_summary,

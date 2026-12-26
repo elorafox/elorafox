@@ -23,6 +23,7 @@ To list every edit to IronFox's files: `git grep -n ELORAFOX -- ':!elorafox'`
 | `elorafox/translate/` | How to translate EloraFox, and the script that adds a language and looks for mistakes. |
 | `elorafox/prebuild.sh` | EloraFox prebuild steps (renames IronFox to EloraFox in app text, applies the theme and edits). Called from the `ELORAFOX` hooks in `scripts/prebuild-if.sh`. |
 | `elorafox/update.py` | Moves EloraFox to a new IronFox or Firefox version in a separate copy (see below). |
+| `elorafox/release_feed.py` | Tells installed copies about a new release (see Identity). |
 | `elorafox/quick-build.sh` | A quick build to try changes (about 5 minutes), run inside of a source folder that was already built once. Not for releases: it doesn't shrink the app and skips lint. |
 | `elorafox/branding/wordmark.svg` | The name as lettering, for the homepage and the welcome page (`elora_wordmark.xml` in the overlay is the same drawing). Traced from the owner's picture. |
 | `configs/mozconfigs/branding/elorafox*.mozconfig` | Name, app name and branding folder for release and nightly builds. |
@@ -35,8 +36,16 @@ To list every edit to IronFox's files: `git grep -n ELORAFOX -- ':!elorafox'`
 | Name | EloraFox | EloraFox Nightly |
 | App ID | `app.elorafox.browser` | `app.elorafox.browser.nightly` |
 
-The built-in updater is off (`core.mozconfig`) until EloraFox has its own release
-server; otherwise installs would be offered IronFox updates.
+The built-in updater reads `https://elorafox.app/updates.json` once a day and downloads new versions from the releases on
+GitHub. After a release is published there, this writes the file and checks that the signed app on GitHub is the same:
+
+```sh
+python3 elorafox/release_feed.py ../website EloraFox-VERSION.apk   # then push the website
+```
+
+`scripts/updater_test_server.py` plays a release server, also a broken or hostile one. A nightly build can use it with
+`IRONFOX_UPDATER_URL=http://ADDRESS:8000/updates.json`. That address belongs to the IronFox Core library, so changing it
+needs `./scripts/build.sh arm64 rebuild-ironfox-core`.
 
 ## Regenerating the icons
 

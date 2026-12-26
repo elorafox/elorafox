@@ -112,8 +112,8 @@ ac_add_options --disable-nodejs
 ac_add_options --enable-pref-extensions
 
 ## Enable our built-in app updater
-## ELORAFOX: off until EloraFox has its own release server (otherwise users would be offered IronFox updates)
-ac_add_options --disable-ironfox-updater
+## ELORAFOX: it reads https://elorafox.app/updates.json, never IronFox's releases (see ironfox.configure)
+ac_add_options --enable-ironfox-updater
 
 ## Enable isolated content process support
 ac_add_options --enable-isolated-zygote-process

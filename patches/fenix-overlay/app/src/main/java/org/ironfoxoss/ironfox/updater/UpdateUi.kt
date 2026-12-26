@@ -3,6 +3,7 @@ package org.ironfoxoss.ironfox.updater
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -111,6 +112,10 @@ class UpdateUi(
     }
     if (!controller.beginUpdate()) return
     InstallEvents.consume()
+    if (!controller.isDownloaded(offer)) {
+      // ELORAFOX: the notification with the progress can be blocked, and then nothing would seem to happen
+      Toast.makeText(activity, R.string.elora_update_downloading, Toast.LENGTH_LONG).show()
+    }
     activity.lifecycleScope.launch {
       notifier.showProgress(null)
       try {

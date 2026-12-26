@@ -163,18 +163,24 @@ class UpdateController private constructor(
   )
 
   private fun newDownloader() = ApkDownloader(
-    fetcher = newFetcher(),
+    fetcher = newFetcher(DOWNLOAD_HOSTS), // ELORAFOX
     cacheDir = appContext.cacheDir,
     verifier = ApkVerifier(PackageArchiveInspector(packageManager), IFConstants.IRONFOX_APP_ID),
   )
 
-  private fun newFetcher(): AllowlistedFetcher {
-    val host = URI(IFConstants.IRONFOX_UPDATER_URL).host.orEmpty()
+  private fun newFetcher(extraHosts: String = ""): AllowlistedFetcher {
+    val host = URI(IFConstants.IRONFOX_UPDATER_URL).host.orEmpty() + "," + extraHosts
     val allowInsecureHttp = IFConstants.IRONFOX_NIGHTLY && settings.updaterAllowInsecureHttp
     return AllowlistedFetcher(client, HostAllowlist(host, allowInsecureHttp))
   }
 
   companion object {
+    /**
+     * ELORAFOX: the app itself is on GitHub, which sends downloads on to its file server. Only the download may go
+     * there: what the newest version is always comes from EloraFox's own website.
+     */
+    private const val DOWNLOAD_HOSTS = "github.com,release-assets.githubusercontent.com,objects.githubusercontent.com"
+
     @Volatile
     private var instance: UpdateController? = null
 

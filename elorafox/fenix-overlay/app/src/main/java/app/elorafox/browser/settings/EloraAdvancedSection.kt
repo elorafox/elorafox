@@ -12,7 +12,8 @@ import androidx.preference.PreferenceGroup
 import org.mozilla.fenix.R
 
 /**
- * ELORAFOX: the parts of IronFox's long settings list (ironfox_preferences.xml) that open from the Advanced mode.
+ * ELORAFOX: the parts of IronFox's long settings list (ironfox_preferences.xml) that open from the Advanced mode, and
+ * the updates, which open from the Basic mode.
  *
  * @property id The value of the [EloraSettingsSection.ARGUMENT] argument.
  * @property title The title of the page.
@@ -97,6 +98,19 @@ enum class EloraAdvancedSection(
             R.string.pref_key_always_use_private_browsing,
             R.string.pref_key_ironfox_fxa_enabled,
             R.string.pref_key_translations_enabled,
+        ),
+    ),
+    Updates(
+        "updates",
+        R.string.updater_title,
+        // How often it looks isn't shown: once a day is right for nearly everyone
+        listOf(
+            R.string.pref_key_updater_enabled,
+            R.string.pref_key_updater_direct_downloads,
+            R.string.pref_key_updater_auto_download,
+            R.string.pref_key_updater_allow_insecure_http,
+            R.string.pref_key_updater_status,
+            R.string.pref_key_updater_check_now,
         ),
     );
 

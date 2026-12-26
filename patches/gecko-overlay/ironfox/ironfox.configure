@@ -190,7 +190,7 @@ option(
 @depends("IRONFOX_UPDATER_URL")
 def ironfox_updater_url(url):
   if not url:
-    # ELORAFOX: never IronFox's releases (the updater is off, see core.mozconfig)
+    # ELORAFOX: never IronFox's releases. elorafox/release_feed.py writes this file
     return "https://elorafox.app/updates.json"
   return url[0]
 

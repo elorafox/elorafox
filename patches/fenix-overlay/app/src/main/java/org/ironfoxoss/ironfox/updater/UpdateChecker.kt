@@ -12,8 +12,8 @@ object UpdateInterval {
   /** The longest interval, in hours. */
   const val MAX_HOURS = 24
 
-  /** The interval used until the user changes it, in hours. */
-  const val DEFAULT_HOURS = 1
+  /** The interval used until the user changes it, in hours. ELORAFOX: once a day instead of every hour */
+  const val DEFAULT_HOURS = 24
 }
 
 /** The outcome of an update check. */

@@ -138,6 +138,15 @@ def vmonochrome():
         p += (f'  <group android:scaleX="{scale}" android:scaleY="{scale}" android:translateX="{x}" android:translateY="{y}">\n'
               f'    <path android:pathData="{d}" android:fillColor="#FFFFFFFF" android:fillAlpha="{strength}" android:fillType="evenOdd"/>\n  </group>\n')
     return vector(p)
+def vstatus():
+    # For notifications: Android only keeps the outline, so all in full white and as large as fits
+    lines = open(os.path.join(HERE, 'icon_monochrome.txt')).read().splitlines()
+    paths = ''.join(f'    <path android:pathData="{lines[i].split("|")[2]}" android:fillColor="#FFFFFFFF" android:fillType="evenOdd"/>\n'
+                    for i in (0, 2))  # the figure and the moon; the second line is only its light parts
+    return (XML + '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="24dp"\n    android:height="24dp"\n'
+            '    android:viewportWidth="24"\n    android:viewportHeight="24">\n'
+            '  <group android:scaleX="0.0156" android:scaleY="0.0156" android:translateX="-0.62" android:translateY="-1.59">\n'
+            + paths + '  </group>\n</vector>\n')
 def adaptive(sky):
     return (XML + '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
             f'  <background android:drawable="@drawable/{sky}"/>\n  <foreground android:drawable="@drawable/elora_icon_fox"/>\n'
@@ -192,6 +201,8 @@ def main():
     out('res/drawable/elora_icon_sky.xml', vsky())
     out('res/drawable/elora_icon_private_sky.xml', vsky(private=True))
     out('res/drawable/ic_launcher_monochrome.xml', vmonochrome())
+    for name in ('ic_status_logo', 'ic_ironfox_status_logo'):  # in place of Firefox's and IronFox's
+        out(f'../main/res/drawable/{name}.xml', vstatus())
     for name in ('ic_launcher', 'ic_launcher_round'):
         out(f'res/mipmap-anydpi-v26/{name}.xml', adaptive('elora_icon_sky'))
     for name in ('ic_launcher_private', 'ic_launcher_private_round'):

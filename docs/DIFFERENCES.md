@@ -119,8 +119,9 @@ Ad blocking, tracking protection and fingerprinting protection are the same at e
 ### What is missing
 
 - **Google Safe Browsing.** Its switch is hidden, because EloraFox has no key for Google's service.
-- **IronFox's updater.** It is off, so that EloraFox is never replaced by IronFox. Until EloraFox has its own way to
-  update, new versions have to be installed by hand.
+- **IronFox's updates.** EloraFox uses IronFox's updater, but looks for its own new versions: once a day instead of every
+  hour, on elorafox.app. IronFox downloads updates by itself, EloraFox asks first. The switch is in Settings, Updates.
+  Versions up to 162.0.2.1 have no updater, so the one after it has to be installed by hand.
 
 ### Fixes
 

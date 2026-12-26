@@ -306,7 +306,7 @@ class IronFoxSettings(private val context: Context) : PreferencesHolder {
   var updaterAutoDownload by
     booleanPreference(
       key = context.getPreferenceKey(R.string.pref_key_updater_auto_download),
-      default = { IFConstants.IRONFOX_UPDATER && updaterOriginalStore.isEmpty() },
+      default = false, // ELORAFOX: 150 MB on mobile data is something to choose
     )
 
   var updaterDirectDownloads by
