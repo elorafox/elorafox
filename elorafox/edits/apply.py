@@ -21,11 +21,12 @@ import modes  # noqa: E402
 import pages  # noqa: E402
 import protection  # noqa: E402
 import settings  # noqa: E402
+import stability  # noqa: E402
 import tab_bar  # noqa: E402
 import toolbar  # noqa: E402
 
 MODULES = (toolbar, homepage, settings, protection, menu, modes, home_design, home_search, tab_bar, fonts,
-           pages, lighter)
+           pages, lighter, stability)
 
 
 def main():
