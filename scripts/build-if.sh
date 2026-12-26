@@ -1632,6 +1632,10 @@ function build_ironfox_core() {
   # Configure Mach
   "${IRONFOX_MACH}" configure || return 1
 
+  # ELORAFOX: remove the ones built before. Fenix takes the highest version, and for Gradle an old "162.0.2-TIME" is higher
+  # than a new "162.0.2.1-TIME", so it would quietly keep using the old one
+  "${IRONFOX_RM}" -rf "${IRONFOX_MAVEN_LOCAL}/org/ironfoxoss/core"
+
   # Build IronFox Core
   "${IRONFOX_MACH}" gradle -p ironfox/android :core:publish || return 1
   popd || return 1
