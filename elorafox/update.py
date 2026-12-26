@@ -239,6 +239,12 @@ def cmd_prepare(args):
         if merge.returncode:
             files = run("git", "diff", "--name-only", "--diff-filter=U", cwd=copy, check=False)
             raise Stop(f"IronFox {p['ironfox_new']} and EloraFox changed the same lines. Fix these in {copy}:\n{files or merge.stderr}")
+    if p["target"] != p["ours"]:
+        path = copy / "scripts/versions.sh"
+        text = path.read_text()
+        path.write_text(text.replace(f"ELORAFOX_FIX_RELEASE='{pinned(text, 'ELORAFOX_FIX_RELEASE')}'", "ELORAFOX_FIX_RELEASE=''"))
+        if run("git", "status", "--porcelain", "--untracked-files=no", cwd=copy):
+            run("git", "commit", "-am", "New Firefox version: no fix number", cwd=copy)
     if p["firefox_new"]:
         set_firefox(copy, p["firefox_new"])
         run("git", "commit", "-am", f"Move to Firefox {p['firefox_new']}", cwd=copy)
@@ -264,7 +270,8 @@ def cmd_test(args):
     apks = sorted((copy / "outputs/apk").rglob("*arm64*.apk"), key=lambda a: a.stat().st_mtime)
     if not apks:
         raise Stop("No app file: build first")
-    version = pinned((copy / "scripts/versions.sh").read_text(), "IRONFOX_GECKO_VERSION")
+    versions = (copy / "scripts/versions.sh").read_text()
+    version = pinned(versions, "IRONFOX_GECKO_VERSION") + pinned(versions, "ELORAFOX_FIX_RELEASE")
 
     def adb(*cmd, check=True):
         return run("adb", "-s", args.phone, *cmd, check=check)

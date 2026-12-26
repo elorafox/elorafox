@@ -10,10 +10,12 @@ IRONFOX_GECKO_SHA512SUM='66edc8fa4c6b033849609a91f9f414b0050975acbc0825f87d2559a
 readonly IRONFOX_GECKO_VERSION='162.0.2'
 
 # IronFox
-readonly IRONFOX_VERSION="${IRONFOX_GECKO_VERSION}"
+# ELORAFOX: '.1', '.2'... for releases with only our own fixes. Empty again with a new Firefox or IronFox (update.py)
+readonly ELORAFOX_FIX_RELEASE='.1'
+readonly IRONFOX_VERSION="${IRONFOX_GECKO_VERSION}${ELORAFOX_FIX_RELEASE}"
 
 # This value is used for ex. producing reproducable archives, and its value should be bumped upon new releases
-readonly IRONFOX_VERSION_DATE='2026.12.24'
+readonly IRONFOX_VERSION_DATE='2026.12.25'
 
 # Application Services
 # Version: v162.0
