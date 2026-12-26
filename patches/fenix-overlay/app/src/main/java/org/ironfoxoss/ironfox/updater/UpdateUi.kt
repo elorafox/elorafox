@@ -4,7 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder // ELORAFOX: rounded, like the other dialogs
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -46,10 +46,10 @@ class UpdateUi(
   /** Like [showUpdateDialog], but only a button closes it, so an automatic check cannot be dismissed by accident. */
   fun showForegroundUpdateDialog(offer: UpdateOffer) = showDialog(offer) { setCancelable(false) }
 
-  private fun showDialog(offer: UpdateOffer, configure: AlertDialog.Builder.() -> Unit) {
+  private fun showDialog(offer: UpdateOffer, configure: MaterialAlertDialogBuilder.() -> Unit) {
     if (!IFConstants.IRONFOX_UPDATER || controller.isUpdating || !dialogShowing.compareAndSet(false, true)) return
     val store = controller.activeStore
-    val builder = AlertDialog.Builder(activity)
+    val builder = MaterialAlertDialogBuilder(activity)
       .setTitle(R.string.updater_dialog_title)
       .setNegativeButton(R.string.updater_dialog_later) { _, _ ->
         controller.settings.updaterDismissedVersion = offer.version
@@ -82,7 +82,7 @@ class UpdateUi(
   }
 
   private fun showStoreGone(offer: UpdateOffer, store: KnownStore) {
-    AlertDialog.Builder(activity)
+    MaterialAlertDialogBuilder(activity)
       .setTitle(activity.getString(R.string.updater_store_gone_title, store.displayName))
       .setMessage(activity.getString(R.string.updater_store_gone_message, store.displayName))
       .setPositiveButton(R.string.updater_store_gone_download) { _, _ -> startUpdate(offer) }
@@ -152,7 +152,7 @@ class UpdateUi(
 
   private fun showFailure(failure: InstallFailure) {
     if (activity.isFinishing) return
-    AlertDialog.Builder(activity)
+    MaterialAlertDialogBuilder(activity)
       .setTitle(R.string.updater_failure_title)
       .setMessage(failureMessage(failure))
       .setPositiveButton(R.string.updater_try_again) { _, _ ->
@@ -180,11 +180,13 @@ class UpdateUi(
   }
 
   private fun askForInstallPermission(offer: UpdateOffer) {
-    AlertDialog.Builder(activity)
+    MaterialAlertDialogBuilder(activity)
       .setTitle(R.string.updater_unknown_sources_title)
       .setMessage(R.string.updater_unknown_sources_message)
       .setPositiveButton(R.string.updater_unknown_sources_continue) { _, _ ->
         resumeWhenBackInForeground(offer)
+        // ELORAFOX: some Android versions close the app when the permission is given. Then it checks and offers again
+        controller.settings.updaterLastCheckMillis = 0L
         activity.startActivity(
           Intent(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

@@ -1,7 +1,7 @@
 package org.ironfoxoss.ironfox.updater
 
 import android.text.format.DateUtils
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder // ELORAFOX: rounded, like the other dialogs
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -87,7 +87,7 @@ class UpdaterPreferences(private val fragment: PreferenceFragmentCompat) {
     }
 
     fragment.requirePreference<SeekBarPreference>(R.string.pref_key_updater_interval_hours).apply {
-      isVisible = IFConstants.IRONFOX_UPDATER
+      isVisible = false // ELORAFOX: once a day is right for nearly everyone
       value = settings.updaterIntervalHours.coerceIn(UpdateInterval.MIN_HOURS, UpdateInterval.MAX_HOURS)
     }
 
@@ -117,7 +117,7 @@ class UpdaterPreferences(private val fragment: PreferenceFragmentCompat) {
     }
 
     fragment.requirePreference<Preference>(R.string.pref_key_updater_source).apply {
-      isVisible = IFConstants.IRONFOX_UPDATER
+      isVisible = false // ELORAFOX: the row about direct downloads names the store, if there is one
       summary = controller.activeStore?.displayName ?: this@UpdaterPreferences.fragment.getString(R.string.updater_source_direct)
     }
 
@@ -128,7 +128,7 @@ class UpdaterPreferences(private val fragment: PreferenceFragmentCompat) {
   }
 
   private fun confirmAutoDownload() {
-    AlertDialog.Builder(fragment.requireContext())
+    MaterialAlertDialogBuilder(fragment.requireContext())
       .setTitle(R.string.updater_auto_download_confirm_title)
       .setMessage(R.string.updater_auto_download_confirm_message)
       .setPositiveButton(R.string.updater_auto_download_confirm_enable) { _, _ ->
@@ -163,11 +163,14 @@ class UpdaterPreferences(private val fragment: PreferenceFragmentCompat) {
       transientStatus = fragment.getString(R.string.updater_status_checking)
       refresh()
       transientStatus = try {
-        (controller.check(manual = true) as? CheckResult.Available)?.let { result ->
+        val result = controller.check(manual = true)
+        if (result is CheckResult.Available) {
           downloadAheadWithStatus(result.offer)
           ui.showUpdateDialog(result.offer)
+          null
+        } else {
+          fragment.getString(R.string.elora_update_none) // ELORAFOX: says so, not only when it checked
         }
-        null
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
