@@ -101,6 +101,10 @@ cd elorafox
 
 Please [report problems here](https://github.com/elorafox/elorafox/issues), not to IronFox or Mozilla, even if the problem seems to come from them.
 
+## How it's made
+
+EloraFox is a one-person project. I design it and test it on real phones, and I write the code with help from Claude.
+
 ## Credits
 
 EloraFox stands on the work of others:
