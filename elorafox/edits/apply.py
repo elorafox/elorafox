@@ -16,6 +16,7 @@ import home_design  # noqa: E402
 import home_search  # noqa: E402
 import homepage  # noqa: E402
 import lighter  # noqa: E402
+import links  # noqa: E402
 import menu  # noqa: E402
 import modes  # noqa: E402
 import pages  # noqa: E402
@@ -26,7 +27,7 @@ import tab_bar  # noqa: E402
 import toolbar  # noqa: E402
 
 MODULES = (toolbar, homepage, settings, protection, menu, modes, home_design, home_search, tab_bar, fonts,
-           pages, lighter, stability)
+           pages, lighter, stability, links)
 
 
 def main():

@@ -7,3 +7,4 @@ COMPOSE_MENU = "android-components/components/compose/menu/src/main/java/mozilla
 LICENSES = "android-components/components/support/license/src/main/java/mozilla/components/support/license/"
 ENGINE_GECKO = "android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/"
 COMPOSE_BASE = "android-components/components/compose/base/src/main/java/mozilla/components/compose/base/"
+APP_LINKS = "android-components/components/feature/app-links/src/main/java/mozilla/components/feature/app/links/"
