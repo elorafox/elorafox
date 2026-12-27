@@ -84,6 +84,10 @@ When it stops:
    in the named file.
 4. If IronFox added or resized branding images, rerun the icon generator (it sizes
    each image from IronFox's matching file).
+5. A `check_connections.py` error: the app would connect to one of IronFox's servers,
+   because captive portal detection, the connectivity service or Safe Browsing is on, or
+   an address came back. The message says where. Turn it off or empty the address in
+   `configs/phoenix/ironfox.cfg`. Every build checks this too.
 
 More about testing: `docs/MAINTAINING.md`.
 

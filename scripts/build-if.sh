@@ -1188,6 +1188,10 @@ function build_phoenix() {
   "${IRONFOX_BASH}" "${IRONFOX_PHOENIX}/scripts/build.sh" 'android' || return 1
   popd || return 1
 
+  # ELORAFOX: stop if the finished settings would connect to IronFox's servers
+  verify_exec "${IRONFOX_PYTHON}" 'IRONFOX_PYTHON' || return 1
+  "${IRONFOX_PYTHON}" "${IRONFOX_ROOT}/elorafox/check_connections.py" settings "${IRONFOX_PHOENIX}/outputs/android/phoenix.cfg" || return 1
+
   # Ensure our cfg and policy files don't already exist in mozilla-central
   "${IRONFOX_RM}" -f "${IRONFOX_GECKO}/ironfox/prefs/ironfox.cfg" "${IRONFOX_GECKO}/ironfox/prefs/policies.json" || return 1
 
@@ -1851,6 +1855,10 @@ function build_fenix() {
   # Confirm that we have built Fenix (so that we can sign if necessary)
   readonly IRONFOX_BUILT_FENIX=1
 }
+
+# ELORAFOX: stop before anything is built if our sources would connect to IronFox's servers
+verify_exec "${IRONFOX_PYTHON}" 'IRONFOX_PYTHON' || return 1
+"${IRONFOX_PYTHON}" "${IRONFOX_ROOT}/elorafox/check_connections.py" sources || return 1
 
 # Prepare build environment...
 ## (These need to be performed here instead of in `prebuild.sh`, so that we can account for if users decide to

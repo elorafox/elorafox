@@ -208,6 +208,11 @@ def check_parts(copy):
                        f"versions.sh has {pinned(text, name)}: update that part too")
 
 
+def check_connections(copy, *what):
+    """Stops if the new version would connect to IronFox's servers."""
+    print(run(sys.executable, copy / "elorafox/check_connections.py", *what, cwd=copy))
+
+
 def cmd_prepare(args):
     p = plan()
     if not (p["ironfox_new"] or p["firefox_new"]):
@@ -239,6 +244,7 @@ def cmd_prepare(args):
         if merge.returncode:
             files = run("git", "diff", "--name-only", "--diff-filter=U", cwd=copy, check=False)
             raise Stop(f"IronFox {p['ironfox_new']} and EloraFox changed the same lines. Fix these in {copy}:\n{files or merge.stderr}")
+    check_connections(copy, "sources")
     if p["target"] != p["ours"]:
         path = copy / "scripts/versions.sh"
         text = path.read_text()
@@ -262,6 +268,7 @@ def cmd_build(args):
     apks = [a for a in (copy / "outputs/apk").rglob("*arm64*.apk") if a.stat().st_mtime > started]
     if len(apks) != 1:
         raise Stop(f"Expected one new app file, found {len(apks)}")
+    check_connections(copy, "app", apks[0])
     print(f"Built in {(time.time() - started) / 60:.0f} minutes: {apks[0]}")
 
 
