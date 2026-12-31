@@ -11,7 +11,7 @@ readonly IRONFOX_GECKO_VERSION='162.0.2'
 
 # IronFox
 # ELORAFOX: '.1', '.2'... for releases with only our own fixes. Empty again with a new Firefox or IronFox (update.py)
-readonly ELORAFOX_FIX_RELEASE='.2'
+readonly ELORAFOX_FIX_RELEASE='.3'
 readonly IRONFOX_VERSION="${IRONFOX_GECKO_VERSION}${ELORAFOX_FIX_RELEASE}"
 
 # This value is used for ex. producing reproducable archives, and its value should be bumped upon new releases
